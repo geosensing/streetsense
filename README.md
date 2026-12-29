@@ -12,9 +12,9 @@ To efficiently learn about the condition of the streets, sidewalks, and such, fr
 
 To learn the condition of roads in Bangkok, Dhaka, Jakarta, Lagos, and Wayne, MI, in the latter half of 2017, we downloaded data on all the streets from OSM. But we feared that in many of these cities, Google Street View's coverage of neighborhood roads would be patchy. So we decided to focus on [primary](https://wiki.openstreetmap.org/wiki/Tag:highway=primary), [secondary](https://wiki.openstreetmap.org/wiki/Tag:highway=secondary), [tertiary](https://wiki.openstreetmap.org/wiki/Tag:highway=tertiary), [trunk](https://wiki.openstreetmap.org/wiki/Tag:highway=trunk). We used the [geo-sampling package](https://github.com/geosensing/geo_sampling) to take a random sample of primary, secondary, tertiary, and trunk road segments for each location (see [figs/](figs/)). For Bangkok, Dhaka, Jakarta, and Lagos,  we drew a sample of 1,000 segments each. For Wayne, MI, we drew a sample of 5,000 segments. We drew a larger sample for Wayne, MI because we wanted to estimate the relationship between local income and road conditions there. (We chose an American county to estimate the relationship between local income and road conditions because data on local income is readily available for the US.)
 
-Next, we used the Google Street View API to download images at the starting point of each of the random road segment. Sometimes the Google API came back empty. We take the proportion of failed queries as an estimate of Google Street View coverage of the primary, secondary, tertiary, and trunk roads in the respective city. In Dhaka, for instance, just about 24.6\% of [queries were successful](scripts/google_street_view_Mturk-Dhaka.ipynb). Given the low coverage of Dhaka, we dropped Dhaka. In all, we have images of 978 locations for Bangkok, 872 for Jakarta, 999 for Lagos, and 4,828 for Wayne. Each photo captures a small segment of the road. (All the photos are available on [Harvard Dataverse](https://dataverse.harvard.edu/dataset.xhtml?persistentId=doi:10.7910/DVN/L3HN0K).)
+Next, we used the Google Street View API to download images at the starting point of each of the random road segment. Sometimes the Google API came back empty. We take the proportion of failed queries as an estimate of Google Street View coverage of the primary, secondary, tertiary, and trunk roads in the respective city. In Dhaka, for instance, just about 24.6\% of queries were successful. Given the low coverage of Dhaka, we dropped Dhaka. In all, we have images of 978 locations for Bangkok, 872 for Jakarta, 999 for Lagos, and 4,828 for Wayne. Each photo captures a small segment of the road. (All the photos are available on [Harvard Dataverse](https://dataverse.harvard.edu/dataset.xhtml?persistentId=doi:10.7910/DVN/L3HN0K).)
 
-Next, we recruited workers on Amazon's Mechanical Turk (MTurk) to code the images for the condition of the roads. To ensure quality, we only recruited `master' workers. We asked them if the segment of the road in the image had any 1) cracks, and 2) potholes. We also asked them, "if there are any road markings on the road, are they clear?" Lastly, we asked them, if there any litter and if the sidewalks were paved. The final survey for Bangkok, Jakarta, and Wayne, MI was the same (see [data/mturk](data/mturk/)). (We initially got Jakarta's images coded using alternate instrumentation. But we were concerned that this would lead to incommensurability. So we did another round of data collection with the same instrument.) Lagos' survey differed in very minor ways from Bangkok, Jakarta, and Wayne's. We paid MTurkers 5 cents for answering the short survey for each image. To ensure quality, we also checked a few images at random to see if the coding was reasonable. We found one instance where one worker's judgments seemed really off and decided to reject those HITs.
+Next, we recruited workers on Amazon's Mechanical Turk (MTurk) to code the images for the condition of the roads. To ensure quality, we only recruited `master' workers. We asked them if the segment of the road in the image had any 1) cracks, and 2) potholes. We also asked them, "if there are any road markings on the road, are they clear?" Lastly, we asked them, if there any litter and if the sidewalks were paved. The final survey for Bangkok, Jakarta, and Wayne, MI was the same (see [data/raw/mturk](data/raw/mturk/)). (We initially got Jakarta's images coded using alternate instrumentation. But we were concerned that this would lead to incommensurability. So we did another round of data collection with the same instrument.) Lagos' survey differed in very minor ways from Bangkok, Jakarta, and Wayne's. We paid MTurkers 5 cents for answering the short survey for each image. To ensure quality, we also checked a few images at random to see if the coding was reasonable. We found one instance where one worker's judgments seemed really off and decided to reject those HITs.
 
 ### What did we learn?
 
@@ -44,44 +44,48 @@ Before we present the results, a caveat. Given that we expect the largest relati
 
 Compared to road segments in tracts with per capita income less than 12k, the proportion of road segments with potholes in tracts with per capita income between 12k and 17k  was -.01 less. The proportion of road segments in tracts with per capita income of 17k to 23k  was -.02 less. For tracts with 23k and 29k, it was -.03 fewer segments with potholes, and for tracts with income between 29k and 83k, -.02 fewer segments had potholes. The relationship between local income and the proportion of segments with cracks was more uneven. The highest quintile had the fewest cracks but roads in the second and third income quintile areas had roughly the same number of cracks.
 
-### Scripts and Data
+### Reproduce
+
+Run the R pipeline, regenerate the LaTeX tables under [tabs/](tabs/), and compile the manuscript and slides:
+
+```sh
+make check
+```
+
+Individual targets: `make analysis`, `make paper`, `make slides`, `make format`, `make lint`, `make test`, `make clean`.
+
+### Repository Layout
+
+* [R/](R/): reusable R helpers for loading raw exports, computing summaries and OLS models, and rendering booktabs LaTeX tables.
+* [scripts/](scripts/): numbered R pipeline (`01_prepare_data.R`, `02_estimate.R`, `03_tables.R`, `99_run_all.R`).
+* [data/](data/): raw archived inputs under [data/raw/](data/raw/) and generated intermediates under `data/derived/` (see [data/README.md](data/README.md)).
+* [tabs/](tabs/): generated LaTeX table fragments included into [ms/street_sense.tex](ms/street_sense.tex) and [present/streetsense.tex](present/streetsense.tex).
+* [figs/](figs/), [ms/](ms/), [present/](present/), [tests/testthat/](tests/testthat/).
+
+### Data and Manuscript
 
 * CSVs of initial random sample of segments generated using geo_sampling:  
-    - [Bangkok](data/geo_sample_out/bangkok-roads-s1k.csv)
-    - [Dhaka](data/geo_sample_out/dhaka-roads-s1k.csv)
-    - [Jakarta](data/geo_sample_out/jakarta-roads-s1k.csv)
-    - [Lagos](data/geo_sample_out/lagos-roads-s1k.csv)
-    - [Wayne](data/geo_sample_out/wayne2-roads-s5k.csv)
+    - [Bangkok](data/raw/geo_sample_out/bangkok-roads-s1k.csv)
+    - [Dhaka](data/raw/geo_sample_out/dhaka-roads-s1k.csv)
+    - [Jakarta](data/raw/geo_sample_out/jakarta-roads-s1k.csv)
+    - [Lagos](data/raw/geo_sample_out/lagos-roads-s1k.csv)
+    - [Wayne](data/raw/geo_sample_out/wayne2-roads-s5k.csv)
 
-* Get Google Street View Data:  
-    - Jupyter Notebooks:  
-        + [Bangkok](scripts/google_street_view_Mturk-Bangkok.ipynb)
-        + [Dhaka](scripts/google_street_view_Mturk-Dhaka.ipynb)
-        + [Jakarta](scripts/google_street_view_Mturk-Jakarta.ipynb)
-        + [Lagos](scripts/google_street_view_Mturk-Lagos.ipynb)
-        + [Wayne](scripts/google_street_view_Mturk-Wayne-5k.ipynb)
-
-    - Data:  
-        + [Photos for Bangkok, Dhaka, Lagos, Jakarta, and Wayne](https://doi.org/10.7910/DVN/L3HN0K) are on the Harvard Dataverse.
-        + [CSV with meta data](data/google_street_view_metadata/): There are 4 columns "url_img0", "url_img90", "url_img180" and "url_img270" in the CSV file for each row corresponding to images taken at 4 different angles.
+* Google Street View Data:  
+    - [Photos for Bangkok, Dhaka, Lagos, Jakarta, and Wayne](https://doi.org/10.7910/DVN/L3HN0K) are on the Harvard Dataverse.
+    - [CSV with meta data](data/raw/google_street_view_metadata/): There are 4 columns "url_img0", "url_img90", "url_img180" and "url_img270" in the CSV file for each row corresponding to images taken at 4 different angles.
 
 * Code the images on Mturk
     - Screenshots of Surveys on Mturk to code images  
-        + [Bangkok](data/mturk/bangkok_mturk_screenshot.png)
-        + [Jakarta](data/mturk/jakarta_mturk_screenshot.png)
-        + [Lagos and Wayne](data/mturk/lagos_mturk_screenshot.png)
+        + [Bangkok](data/raw/mturk/bangkok_mturk_screenshot.png)
+        + [Jakarta](data/raw/mturk/jakarta_mturk_screenshot.png)
+        + [Lagos and Wayne](data/raw/mturk/lagos_mturk_screenshot.png)
 
     - Resulting Data
-        + [Bangkok](data/mturk/bangkok_mturk_2018_06_02.csv)
-        + [Jakarta](data/mturk/jakarta_mturk_2018_06_02.csv)
-        + [Lagos](data/mturk/lagos_mturk_2018_06_08.csv)
-        + [Wayne](data/mturk/wayne_mturk_2018_06_11_18.csv)
-
-* [Geocode Wayne via AskGeo](scripts/wayne2-askgeo.ipynb)
-
-* Analysis:  
-    - [Cross-city comparison](scripts/mturk_streetview.ipynb)
-    - [Road Conditions in Wayne by Income, etc.](scripts/wayne_income.ipynb)
+        + [Bangkok](data/raw/mturk/bangkok_mturk_2018_06_02.csv)
+        + [Jakarta](data/raw/mturk/jakarta_mturk_2018_06_02.csv)
+        + [Lagos](data/raw/mturk/lagos_mturk_2018_06_08.csv)
+        + [Wayne](data/raw/mturk/wayne_mturk_2018_06_11_18.csv)
 
 * Manuscript:
     - [pdf, .tex, .bib](ms/)

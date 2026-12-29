@@ -1,0 +1,79 @@
+# Load and recode raw Street View metadata and MTurk coding exports.
+
+COL_ROAD_FEATURES <- "Answer.Does the road have any...?"
+COL_MARKINGS <- "Answer.If there are any road markings are they clear?"
+COL_SURROUNDINGS <- "Answer.Do you see any of the following?"
+
+recode_mturk_answers <- function(df) {
+  road_features <- df[[COL_ROAD_FEATURES]]
+  markings <- df[[COL_MARKINGS]]
+  surroundings <- df[[COL_SURROUNDINGS]]
+
+  df |>
+    dplyr::mutate(
+      potholes = !is.na(road_features) & stringr::str_detect(road_features, "Potholes"),
+      cracks = !is.na(road_features) & stringr::str_detect(road_features, "Cracks"),
+      clear_road_markings = !is.na(markings) & markings == "Yes",
+      roads_w_markings = !is.na(markings) & stringr::str_detect(markings, "Yes|No"),
+      litter = !is.na(surroundings) & stringr::str_detect(surroundings, "Litter"),
+      paved_sidewalk = !is.na(surroundings) & stringr::str_detect(surroundings, "sidewalk")
+    )
+}
+
+load_city_survey <- function(city, metadata_path = NULL, mturk_path = NULL) {
+  sources <- CITY_SOURCES[[city]]
+  meta <- readr::read_csv(
+    metadata_path %||% sources$metadata,
+    show_col_types = FALSE
+  )
+  mturk <- readr::read_csv(
+    mturk_path %||% sources$mturk,
+    show_col_types = FALSE
+  ) |>
+    dplyr::filter(.data$AssignmentStatus != "Rejected")
+
+  meta |>
+    dplyr::left_join(
+      mturk,
+      by = c("url_img0" = "Input.url_img0"),
+      relationship = "many-to-many"
+    ) |>
+    recode_mturk_answers() |>
+    dplyr::mutate(city = city) |>
+    dplyr::select(
+      "city",
+      "osm_type",
+      "date",
+      dplyr::all_of(OUTCOME_COLUMNS)
+    )
+}
+
+load_all_cities <- function() {
+  lapply(CITY_ORDER, load_city_survey) |>
+    dplyr::bind_rows()
+}
+
+load_wayne_income <- function(askgeo_path = NULL, mturk_path = NULL) {
+  wayne_meta <- readr::read_csv(
+    askgeo_path %||% WAYNE_ASKGEO_PATH,
+    show_col_types = FALSE
+  )
+  wayne_mturk <- readr::read_csv(
+    mturk_path %||% CITY_SOURCES$wayne$mturk,
+    show_col_types = FALSE
+  )
+
+  wayne_meta |>
+    dplyr::left_join(
+      wayne_mturk,
+      by = c("url_img0" = "Input.url_img0"),
+      relationship = "many-to-many"
+    ) |>
+    recode_mturk_answers() |>
+    dplyr::select(
+      "osm_type",
+      "date",
+      "UsTract2010_AcsIncomePerCapita",
+      dplyr::all_of(OUTCOME_COLUMNS)
+    )
+}

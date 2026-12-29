@@ -158,14 +158,7 @@ Jakarta is also the dirtiest of the 4 cities with .21 of the segments containing
 \centering
 \caption{Condition of the Roads in Different Places.}
 \label{my-label}
-\begin{tabular}{@{}lllllll@{}}
-\toprule
-city    & potholes & cracks & clear road markings & roads w/ markings & litter & paved sidewalk \\ \midrule
-bangkok & .06      & .24    & .81                 & .98               & .06    & .51            \\
-jakarta & .23      & .44    & .34                 & .97               & .21    & .49            \\
-lagos   & .06      & .20    & .23                 & .95               & .15    & .30            \\
-wayne   & .07      & .62    & .60                 & .90               & .09    & .67            \\ \bottomrule
-\end{tabular}
+\input{../tabs/road_conditions.tex}
 \end{table}
 
 Given there are differences across cities in the proportion of trunk, primary, secondary, and tertiary roads in the road network, we checked if cross-city comparisons are mostly capturing differences in road types than differences in conditions within each type of road. To examine this, we regressed the appropriate variable (whether or not there is a pothole, a crack) on the type of the road and city. Compared to tertiary roads, potholes are more common on primary roads (Diff. = .03), secondary roads (Diff. = .01), and trunk roads (Diff. = .05). But adjusting for the type of road doesn't change the across-city estimates much. For instance, the difference in the proportion of segments with potholes between Wayne and Jakarta is still .16.
@@ -234,7 +227,7 @@ The method that we describe here can be easily extended to automate the producti
 \begin{figure}[h]
 \centering
 \caption{Screenshot of the Bangkok, Jakarta, and Wayne Questionnaire}\label{fig:mturk_bangkok}
-\includegraphics[scale=0.5]{../data/mturk/bangkok_mturk_screenshot.png}
+\includegraphics[scale=0.5]{../data/raw/mturk/bangkok_mturk_screenshot.png}
 \end{figure}
 
 \clearpage
@@ -242,7 +235,7 @@ The method that we describe here can be easily extended to automate the producti
 \begin{figure}
 \centering
 \caption{Screenshot of the Lagos Questionnaire}\label{fig:mturk_lagos}
-\includegraphics[scale=0.5]{../data/mturk/lagos_mturk_screenshot.png}
+\includegraphics[scale=0.5]{../data/raw/mturk/lagos_mturk_screenshot.png}
 \end{figure}
 
 \clearpage
@@ -250,7 +243,7 @@ The method that we describe here can be easily extended to automate the producti
 \begin{figure}
 \centering
 \caption{Screenshot of the First Jakarta Questionnaire}\label{fig:mturk_jakarta}
-\includegraphics[scale=0.5]{../data/mturk/jakarta_mturk_screenshot.png}
+\includegraphics[scale=0.5]{../data/raw/mturk/jakarta_mturk_screenshot.png}
 \end{figure}
 
 \end{document}
