@@ -135,3 +135,45 @@ tab_muse_focused <- function(muse_f_summary) {
   ) |>
     as.character()
 }
+
+QUINTILE_LABELS <- c(
+  `5k_12k` = "<\\$12k",
+  `12k_17k` = "\\$12k--\\$17k",
+  `17_23k` = "\\$17k--\\$23k",
+  `23k_29k` = "\\$23k--\\$29k",
+  `29k_83k` = "\\$29k--\\$83k"
+)
+
+fmt_diff_se <- function(diff, se) {
+  vapply(seq_along(diff), function(i) {
+    if (is.na(diff[i]) || is.na(se[i])) {
+      return("---")
+    }
+    d_str <- sprintf("%+.3f", diff[i])
+    d_str <- sub("^\\+0\\.", "+.", d_str)
+    d_str <- sub("^-0\\.", "-.", d_str)
+    s_str <- sub("^0\\.", ".", sprintf("%.3f", se[i]))
+    sprintf("$%s$ (%s)", d_str, s_str)
+  }, character(1))
+}
+
+tab_wayne_income <- function(wayne_summary) {
+  display <- dplyr::tibble(
+    `Tract income` = unname(QUINTILE_LABELS[as.character(wayne_summary$quintile)]),
+    Starts = fmt_int(wayne_summary$n_starts),
+    Potholes = fmt_prop(wayne_summary$pothole_share),
+    `Diff. (SE)` = fmt_diff_se(wayne_summary$pothole_diff, wayne_summary$pothole_se),
+    Cracks = fmt_prop(wayne_summary$crack_share),
+    `Diff. (SE) ` = fmt_diff_se(wayne_summary$crack_diff, wayne_summary$crack_se)
+  )
+
+  knitr::kable(
+    display,
+    format = "latex",
+    booktabs = TRUE,
+    escape = FALSE,
+    linesep = "",
+    align = "lrrrrr"
+  ) |>
+    as.character()
+}

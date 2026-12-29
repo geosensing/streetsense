@@ -42,7 +42,7 @@ Next, we analyzed the relationship between the condition of the roads and local 
 
 Before we present the results, a caveat. Given that we expect the largest relationship between quality of neighborhood roads and local income, we expect that our subsetting on primary, secondary, tertiary, and trunk roads to lead to smaller coefficients. 
 
-Compared to road segments in tracts with per capita income less than 12k, the proportion of road segments with potholes in tracts with per capita income between 12k and 17k  was -.01 less. The proportion of road segments in tracts with per capita income of 17k to 23k  was -.02 less. For tracts with 23k and 29k, it was -.03 fewer segments with potholes, and for tracts with income between 29k and 83k, -.02 fewer segments had potholes. The relationship between local income and the proportion of segments with cracks was more uneven. The highest quintile had the fewest cracks but roads in the second and third income quintile areas had roughly the same number of cracks.
+In ascending order of tract income, the five Wayne County quintiles had 78/949, 74/962, 60/925, 54/948, and 59/942 pothole flags (102 starts lacked income). The highest quintile was 1.96 percentage points below the lowest (two-way clustered 95% CI: -4.49 to +0.58 percentage points across 594 tracts and 67 workers). The highest quintile also had the fewest cracks (.59).
 
 ### Reproduce
 

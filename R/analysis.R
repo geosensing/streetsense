@@ -37,17 +37,15 @@ estimate_road_type_models <- function(panel) {
   dplyr::bind_rows(fits)
 }
 
-estimate_wayne_income_models <- function(wayne_panel) {
+assign_income_quintiles <- function(wayne_panel) {
   complete <- wayne_panel |>
-    dplyr::select("UsTract2010_AcsIncomePerCapita", "potholes", "cracks") |>
-    tidyr::drop_na()
-
+    dplyr::filter(!is.na(.data$UsTract2010_AcsIncomePerCapita))
   breaks <- stats::quantile(
     complete$UsTract2010_AcsIncomePerCapita,
     probs = seq(0, 1, by = 0.2),
     type = 7
   )
-  complete <- complete |>
+  complete |>
     dplyr::mutate(
       quintile = cut(
         .data$UsTract2010_AcsIncomePerCapita,
@@ -56,6 +54,10 @@ estimate_wayne_income_models <- function(wayne_panel) {
         labels = INCOME_QUINTILE_LABELS
       )
     )
+}
+
+estimate_wayne_income_models <- function(wayne_panel) {
+  complete <- assign_income_quintiles(wayne_panel)
 
   fits <- lapply(c("potholes", "cracks"), function(outcome) {
     fml <- stats::as.formula(paste(outcome, "~ quintile"))
@@ -71,6 +73,70 @@ estimate_wayne_income_models <- function(wayne_panel) {
       )
   })
   dplyr::bind_rows(fits)
+}
+
+summarize_wayne_income <- function(wayne_panel) {
+  complete <- assign_income_quintiles(wayne_panel) |>
+    dplyr::mutate(
+      potholes_num = as.numeric(.data$potholes),
+      cracks_num = as.numeric(.data$cracks)
+    )
+
+  fit_pot <- fixest::feols(
+    potholes_num ~ quintile,
+    data = complete,
+    vcov = ~ UsTract2010_GeoId + WorkerId
+  )
+  fit_crk <- fixest::feols(
+    cracks_num ~ quintile,
+    data = complete,
+    vcov = ~ UsTract2010_GeoId + WorkerId
+  )
+
+  pot_tbl <- fixest::coeftable(fit_pot)
+  crk_tbl <- fixest::coeftable(fit_crk)
+  terms <- paste0("quintile", INCOME_QUINTILE_LABELS[-1])
+
+  complete |>
+    dplyr::summarize(
+      n_starts = dplyr::n(),
+      pothole_flags = sum(.data$potholes),
+      pothole_share = mean(.data$potholes),
+      crack_flags = sum(.data$cracks),
+      crack_share = mean(.data$cracks),
+      .by = "quintile"
+    ) |>
+    dplyr::arrange(.data$quintile) |>
+    dplyr::mutate(
+      pothole_diff = c(NA_real_, unname(pot_tbl[terms, 1])),
+      pothole_se = c(NA_real_, unname(pot_tbl[terms, 2])),
+      crack_diff = c(NA_real_, unname(crk_tbl[terms, 1])),
+      crack_se = c(NA_real_, unname(crk_tbl[terms, 2]))
+    )
+}
+
+wayne_clustered_contrast <- function(wayne_panel) {
+  complete <- assign_income_quintiles(wayne_panel) |>
+    dplyr::mutate(potholes_num = as.numeric(.data$potholes))
+  fit <- fixest::feols(
+    potholes_num ~ quintile,
+    data = complete,
+    vcov = ~ UsTract2010_GeoId + WorkerId
+  )
+  term <- "quintile29k_83k"
+  est <- unname(stats::coef(fit)[term])
+  se <- unname(sqrt(diag(stats::vcov(fit)))[term])
+  ci <- as.numeric(stats::confint(fit)[term, ])
+  dplyr::tibble(
+    contrast = "Q5 - Q1",
+    diff_pp = 100 * est,
+    se_pp = 100 * se,
+    ci_low_pp = 100 * ci[1],
+    ci_high_pp = 100 * ci[2],
+    n_starts = nrow(complete),
+    n_tracts = dplyr::n_distinct(complete$UsTract2010_GeoId),
+    n_workers = dplyr::n_distinct(complete$WorkerId)
+  )
 }
 
 summarize_muse_questionnaire <- function(muse_q) {

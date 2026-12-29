@@ -124,7 +124,17 @@ Next, we analyzed the relationship between the condition of the roads and local 
 
 Before we present the results, a caveat. Given that we expect the largest relationship between quality of neighborhood roads and local income, we expect that our subsetting on primary, secondary, tertiary, and trunk roads to lead to smaller coefficients.
 
-Compared to road segments in tracts with per capita income less than 12k, the proportion of road segments with potholes in tracts with per capita income between 12k and 17k was $-.01$ less. The proportion of road segments in tracts with per capita income of 17k to 23k was $-.02$ less. For tracts with 23k and 29k, it was $-.03$ fewer segments with potholes, and for tracts with income between 29k and 83k, $-.02$ fewer segments had potholes. The relationship between local income and the proportion of segments with cracks was more uneven. The highest quintile had the fewest cracks but roads in the second and third income quintile areas had roughly the same number of cracks.
+In ascending order of tract income, the five quintiles had 78/949, 74/962, 60/925, 54/948, and 59/942 pothole flags (Table~\ref{tab:wayne_income}; 102 starts lacked tract income). The highest quintile was 1.96 percentage points below the lowest, with a 95\% confidence interval of $-4.49$ to $+0.58$ percentage points when clustering by both census tract (594) and MTurk worker (67). The relationship between local income and cracks was more uneven: the highest quintile had the fewest cracks (.59), while the middle quintiles were roughly flat.
+
+\begin{table}[htbp]
+\centering
+\caption{Wayne County Road Conditions by Census Tract Per Capita Income Quintile.}\label{tab:wayne_income}
+\small\input{../tabs/wayne_income.tex}
+
+\smallskip\begin{minipage}{.92\linewidth}\footnotesize
+Quintiles group the 4,726 rated Wayne County starts with non-missing 2006--2010 ACS tract per capita income (102 starts lacked income). Diff.\ (SE) reports each quintile's difference from the lowest quintile ($<$\$12k) with two-way clustered standard errors across 594 census tracts and 67 MTurk workers. The highest minus lowest quintile pothole difference is $-1.96$ percentage points (95\% CI: $-4.49$ to $+0.58$).
+\end{minipage}
+\end{table}
 
 \subsection{Automated Coding with a Vision Model}
 

@@ -90,14 +90,29 @@ testthat::test_that("Muse summaries match saved JSONL outputs and hand coding", 
   )
 })
 
+testthat::test_that("Wayne quintile counts and two-way clustered CI match raw data", {
+  w_sum <- readRDS(file.path(DATA_DERIVED_DIR, "wayne_income_summary.rds"))
+  w_ci <- readRDS(file.path(DATA_DERIVED_DIR, "wayne_clustered_contrast.rds"))
+
+  testthat::expect_equal(w_sum$n_starts, c(949L, 962L, 925L, 948L, 942L))
+  testthat::expect_equal(w_sum$pothole_flags, c(78L, 74L, 60L, 54L, 59L))
+  testthat::expect_equal(round(w_ci$diff_pp, 2), -1.96)
+  testthat::expect_equal(round(w_ci$ci_low_pp, 2), -4.49)
+  testthat::expect_equal(round(w_ci$ci_high_pp, 2), 0.58)
+  testthat::expect_equal(w_ci$n_tracts, 594L)
+  testthat::expect_equal(w_ci$n_workers, 67L)
+})
+
 testthat::test_that("generated tables are included without hand-rolled tabulars", {
   cov_df <- readRDS(file.path(DATA_DERIVED_DIR, "coverage_summary.rds"))
   summary_df <- readRDS(file.path(DATA_DERIVED_DIR, "road_conditions_summary.rds"))
+  wayne_df <- readRDS(file.path(DATA_DERIVED_DIR, "wayne_income_summary.rds"))
   muse_q_df <- readRDS(file.path(DATA_DERIVED_DIR, "muse_questionnaire_summary.rds"))
   muse_f_df <- readRDS(file.path(DATA_DERIVED_DIR, "muse_focused_summary.rds"))
 
   cov_table <- paste(readLines(file.path(TABS_DIR, "coverage.tex"), warn = FALSE), collapse = "\n")
   ms_table <- paste(readLines(file.path(TABS_DIR, "road_conditions.tex"), warn = FALSE), collapse = "\n")
+  wayne_table <- paste(readLines(file.path(TABS_DIR, "wayne_income.tex"), warn = FALSE), collapse = "\n")
   muse_q_table <- paste(readLines(file.path(TABS_DIR, "muse_questionnaire.tex"), warn = FALSE), collapse = "\n")
   muse_f_table <- paste(readLines(file.path(TABS_DIR, "muse_focused.tex"), warn = FALSE), collapse = "\n")
   slides_table <- paste(
@@ -107,6 +122,7 @@ testthat::test_that("generated tables are included without hand-rolled tabulars"
 
   testthat::expect_equal(cov_table, tab_coverage(cov_df))
   testthat::expect_equal(ms_table, tab_road_conditions(summary_df))
+  testthat::expect_equal(wayne_table, tab_wayne_income(wayne_df))
   testthat::expect_equal(muse_q_table, tab_muse_questionnaire(muse_q_df))
   testthat::expect_equal(muse_f_table, tab_muse_focused(muse_f_df))
   testthat::expect_equal(slides_table, tab_road_conditions_slides(summary_df))
@@ -116,6 +132,7 @@ testthat::test_that("generated tables are included without hand-rolled tabulars"
 
   testthat::expect_true(grepl("\\\\input\\{\\.\\./tabs/coverage\\.tex\\}", ms_src))
   testthat::expect_true(grepl("\\\\input\\{\\.\\./tabs/road_conditions\\.tex\\}", ms_src))
+  testthat::expect_true(grepl("\\\\input\\{\\.\\./tabs/wayne_income\\.tex\\}", ms_src))
   testthat::expect_true(grepl("\\\\input\\{\\.\\./tabs/muse_questionnaire\\.tex\\}", ms_src))
   testthat::expect_true(grepl("\\\\input\\{\\.\\./tabs/muse_focused\\.tex\\}", ms_src))
   testthat::expect_false(grepl("\\\\begin\\{tabular\\}", ms_src))

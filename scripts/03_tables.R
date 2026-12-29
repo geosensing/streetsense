@@ -4,6 +4,7 @@
 # Outputs:
 #   tabs/coverage.tex                 (included in ms/street_sense.tex)
 #   tabs/road_conditions.tex          (included in ms/street_sense.tex)
+#   tabs/wayne_income.tex             (included in ms/street_sense.tex)
 #   tabs/muse_questionnaire.tex       (included in ms/street_sense.tex)
 #   tabs/muse_focused.tex             (included in ms/street_sense.tex)
 #   tabs/road_conditions_slides.tex   (included in present/streetsense.tex)
@@ -21,25 +22,17 @@ write_atomic <- function(path, content) {
 dir.create(TABS_DIR, recursive = TRUE, showWarnings = FALSE)
 coverage_df <- readRDS(file.path(DATA_DERIVED_DIR, "coverage_summary.rds"))
 summary_df <- readRDS(file.path(DATA_DERIVED_DIR, "road_conditions_summary.rds"))
+wayne_df <- readRDS(file.path(DATA_DERIVED_DIR, "wayne_income_summary.rds"))
 muse_q_summary <- readRDS(file.path(DATA_DERIVED_DIR, "muse_questionnaire_summary.rds"))
 muse_f_summary <- readRDS(file.path(DATA_DERIVED_DIR, "muse_focused_summary.rds"))
 
 # 2. Export manuscript tables ---
-cov_path <- file.path(TABS_DIR, "coverage.tex")
-write_atomic(cov_path, tab_coverage(coverage_df))
-message("Wrote ", cov_path)
-
-ms_path <- file.path(TABS_DIR, "road_conditions.tex")
-write_atomic(ms_path, tab_road_conditions(summary_df))
-message("Wrote ", ms_path)
-
-muse_q_path <- file.path(TABS_DIR, "muse_questionnaire.tex")
-write_atomic(muse_q_path, tab_muse_questionnaire(muse_q_summary))
-message("Wrote ", muse_q_path)
-
-muse_f_path <- file.path(TABS_DIR, "muse_focused.tex")
-write_atomic(muse_f_path, tab_muse_focused(muse_f_summary))
-message("Wrote ", muse_f_path)
+write_atomic(file.path(TABS_DIR, "coverage.tex"), tab_coverage(coverage_df))
+write_atomic(file.path(TABS_DIR, "road_conditions.tex"), tab_road_conditions(summary_df))
+write_atomic(file.path(TABS_DIR, "wayne_income.tex"), tab_wayne_income(wayne_df))
+write_atomic(file.path(TABS_DIR, "muse_questionnaire.tex"), tab_muse_questionnaire(muse_q_summary))
+write_atomic(file.path(TABS_DIR, "muse_focused.tex"), tab_muse_focused(muse_f_summary))
+message("Wrote manuscript tables under ", TABS_DIR)
 
 # 3. Export Beamer slide table ---
 slides_path <- file.path(TABS_DIR, "road_conditions_slides.tex")
