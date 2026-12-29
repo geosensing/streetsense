@@ -128,7 +128,7 @@ Compared to road segments in tracts with per capita income less than 12k, the pr
 
 \subsection{Automated Coding with a Vision Model}
 
-To test whether a modern multimodal model can automate the same coding task, we passed each usable archived north-facing photograph across all five study areas ($N = 7,914$, excluding the nine Google no-imagery placeholders) to Meta's Muse Spark 1.3 Contributor model using the original MTurk questionnaire wording. Each request contained only one photograph and the questionnaire text, with no city name or human ratings (Table~\ref{tab:muse_questionnaire}).
+To test whether a modern multimodal model can automate the same coding task, we passed each usable archived north-facing photograph across all five study areas ($N = 7{,}914$, excluding the nine Google no-imagery placeholders) to Meta's Muse Spark 1.3 Contributor model using the original MTurk questionnaire wording. Each request contained only one photograph and the questionnaire text, with no city name or human ratings (Table~\ref{tab:muse_questionnaire}).
 
 \begin{table}[htbp]
 \centering
@@ -158,6 +158,7 @@ The method that we describe here can be easily extended to automate the producti
 \renewcommand\thetable{\thesection.\arabic{table}}
 \renewcommand\thefigure{\thesection.\arabic{figure}}
 \counterwithin{figure}{section}
+\counterwithin{table}{section}
 
 \section{Sampled Locations in Dhaka}
 \begin{figure}[H]
