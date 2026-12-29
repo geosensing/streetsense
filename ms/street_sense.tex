@@ -126,6 +126,22 @@ Before we present the results, a caveat. Given that we expect the largest relati
 
 Compared to road segments in tracts with per capita income less than 12k, the proportion of road segments with potholes in tracts with per capita income between 12k and 17k was $-.01$ less. The proportion of road segments in tracts with per capita income of 17k to 23k was $-.02$ less. For tracts with 23k and 29k, it was $-.03$ fewer segments with potholes, and for tracts with income between 29k and 83k, $-.02$ fewer segments had potholes. The relationship between local income and the proportion of segments with cracks was more uneven. The highest quintile had the fewest cracks but roads in the second and third income quintile areas had roughly the same number of cracks.
 
+\subsection{Automated Coding with a Vision Model}
+
+To test whether a modern multimodal model can automate the same coding task, we passed each usable archived north-facing photograph across all five study areas ($N = 7,914$, excluding the nine Google no-imagery placeholders) to Meta's Muse Spark 1.3 Contributor model using the original MTurk questionnaire wording. Each request contained only one photograph and the questionnaire text, with no city name or human ratings (Table~\ref{tab:muse_questionnaire}).
+
+\begin{table}[htbp]
+\centering
+\caption{Vision Model (Muse Spark 1.3) Responses to the Original Road Questionnaire Across All Five Study Areas (Percent).}\label{tab:muse_questionnaire}
+\small\input{../tabs/muse_questionnaire.tex}
+
+\smallskip\begin{minipage}{.92\linewidth}\footnotesize
+Each entry is a percentage of sampled starts with a usable north-facing photograph ($N = 7,914$, excluding eight Bangkok and one Dhaka Google no-imagery placeholders). Clear markings and Answered are percentages of all usable views; the remainder left the marking clarity question unanswered.
+\end{minipage}
+\end{table}
+
+On broad structural features, Muse tracks the 2018 MTurk workers closely. Paved-sidewalk rates match within a few percentage points in every coded site (54.7\% vs.\ 51\% in Bangkok, 48.3\% vs.\ 49\% in Jakarta, 30.6\% vs.\ 30\% in Lagos, and 67.4\% vs.\ 67\% in Wayne), as do clear road markings (79.8\% vs.\ 81\%, 32.3\% vs.\ 34\%, 19.4\% vs.\ 23\%, and 64.2\% vs.\ 60\%) and cracks in Wayne (59.2\% vs.\ 62\%). On finer surface defects and litter, however, the model diverges sharply. Muse flagged potholes in at most 0.8\% of views in any city (35 views in total across 7,914 scenes), and reversed the Jakarta--Lagos litter ordering (20.2\% in Lagos vs.\ 8.9\% in Jakarta). Appendix~\ref{app:muse} reports a second, focused pothole-and-litter prompt on Jakarta and Lagos along with a direct comparison against the 200 hand-coded photographs.
+
 \section{Discussion}
 
 What is the condition of the streets? Are the streets paved? Do the streets have proper traffic signs and road markings? Is there litter on the streets? What proportion of vehicles on the streets is two-wheeled? And what proportion is man-powered, e.g., rickshaws? These are some of many the questions we can answer with \href{https://www.google.com/streetview/}{Google Street View}. In this paper, we provide a scalable way to answer such questions. We capitalize on \href{https://www.google.com/streetview/}{Google Street View}, pairing it with an open source Python package to randomly sample locations on the streets and crowdsourcing, to learn a host of compelling facts.
@@ -199,5 +215,22 @@ The method that we describe here can be easily extended to automate the producti
 \caption{Screenshot of the First Jakarta Questionnaire}\label{fig:mturk_jakarta}
 \includegraphics[width=.85\textwidth]{../data/raw/mturk/jakarta_mturk_screenshot.png}
 \end{figure}
+
+\clearpage
+\section{Vision Model Coding Protocol and Focused Comparison}\label{app:muse}
+
+In addition to the five-site questionnaire pass in Table~\ref{tab:muse_questionnaire}, we evaluated Meta's Muse Spark 1.3 Contributor model on a focused pothole-and-litter prompt across 1,849 matched Jakarta (978) and Lagos (871) starts (1,821 unique photographs; starts sharing byte-identical images inherit the same model call). The prompt informed the model that the image came from Google Street View and could contain stitching seams, compression, shadows, or occlusions, asked separately whether it saw a cavity in the traveled road surface and whether it saw discarded litter on the street, shoulder, gutter, or adjacent sidewalk, and required a \texttt{yes}, \texttt{no}, or \texttt{unclear} rating with a short visual reason. Both prompt texts are archived under \texttt{docs/prompts/}.
+
+\begin{table}[htbp]
+\centering
+\caption{Focused Vision Model (Muse Spark 1.3) vs.\ 2018 MTurk Ratings on Jakarta and Lagos (Percent).}\label{tab:muse_focused}
+\small\input{../tabs/muse_focused.tex}
+
+\smallskip\begin{minipage}{.92\linewidth}\footnotesize
+Each sampled start receives equal weight. 2018 MTurk gives the percentage of starts on which the worker selected the feature; Muse yes and Muse unclear give the percentages rated yes and unclear by Muse Spark 1.3 (the remainder were rated no).
+\end{minipage}
+\end{table}
+
+Table~\ref{tab:muse_focused} shows the same divergence as the five-site questionnaire: Muse flagged potholes on 0.4\% of Jakarta starts (4/978, with 3.6\% unclear) and 0.6\% of Lagos starts (5/871, with 2.0\% unclear), while flagging litter on 9.6\% of Jakarta starts and 19.6\% of Lagos starts. Comparing Muse against the 200 hand-coded Jakarta and Lagos images confirms that the model is highly conservative on potholes: on the 16 images marked positive for potholes by the hand coder, Muse answered \texttt{no} on all 16 (and \texttt{no} on 181 of 184 hand-coded negatives, with 3 \texttt{unclear}). On litter, Muse agreed on presence for 22 of the 44 hand-coded positives (1 \texttt{unclear}, 21 \texttt{no}) and agreed on absence for 149 of 156 hand-coded negatives (1 \texttt{unclear}, 6 \texttt{yes}).
 
 \end{document}

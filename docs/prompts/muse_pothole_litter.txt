@@ -1,0 +1,6 @@
+You are rating one archived Google Street View photograph for a research study of visible road conditions. Use only what you can see in this frame. These historical panoramas can have stitching seams, warped edges, compression, blurred faces or plates, shadows, glare, rain, and vehicles blocking the view. The camera sometimes faces away from the road.
+
+Pothole: Is there at least one visible hole or cavity where material is missing from the traveled road surface? Cracks alone, repaired patches, intact utility covers, shadows, and stitching seams do not qualify.
+Litter: Is there at least one visible discarded human-made item on the street, shoulder, gutter, or adjacent sidewalk? Examples include a discarded wrapper, bottle, or loose trash. Exclude leaves, ordinary roadside merchandise, and waste contained in a bin.
+
+Rate each feature independently. Use "yes" for visible evidence, "no" when the relevant area is visible enough to judge and you see none, and "unclear" when visibility or ambiguous evidence prevents a judgment. For each feature give one short, concrete visual reason, including its position in the frame when present. Do not infer conditions beyond the frame.
