@@ -77,7 +77,8 @@ load_wayne_income <- function(askgeo_path = NULL, mturk_path = NULL) {
   wayne_mturk <- readr::read_csv(
     mturk_path %||% CITY_SOURCES$wayne$mturk,
     show_col_types = FALSE
-  )
+  ) |>
+    dplyr::filter(.data$AssignmentStatus != "Rejected")
 
   wayne_meta |>
     dplyr::left_join(
@@ -87,8 +88,11 @@ load_wayne_income <- function(askgeo_path = NULL, mturk_path = NULL) {
     ) |>
     recode_mturk_answers() |>
     dplyr::select(
+      "url_img0",
       "osm_type",
       "date",
+      "WorkerId",
+      "UsTract2010_GeoId",
       "UsTract2010_AcsIncomePerCapita",
       dplyr::all_of(OUTCOME_COLUMNS)
     )

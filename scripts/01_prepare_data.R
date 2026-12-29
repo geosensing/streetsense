@@ -19,7 +19,7 @@ message("Street View coverage by study area:")
 print(as.data.frame(dplyr::mutate(coverage, coverage_pct = round(.data$coverage_pct, 1))))
 saveRDS(coverage, file.path(DATA_DERIVED_DIR, "coverage_summary.rds"))
 
-# 2. Load and recode four-city panel ---
+# 2. Load and recode 2018 four-city panel ---
 panel <- load_all_cities()
 counts <- table(panel$city)
 message(
