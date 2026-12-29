@@ -1,4 +1,4 @@
-# Descriptive summaries and OLS models reproducing the original analysis.
+# Descriptive summaries, OLS models, and validation helpers for Street Sense.
 
 INCOME_QUINTILE_LABELS <- c("5k_12k", "12k_17k", "17_23k", "23k_29k", "29k_83k")
 
@@ -198,6 +198,83 @@ summarize_muse_hand_coding <- function(muse_f) {
       muse_yes_on_neg = sum(neg & muse_val == "yes"),
       muse_unclear_on_neg = sum(neg & muse_val == "unclear"),
       muse_no_on_neg = sum(neg & muse_val == "no")
+    )
+  })
+  dplyr::bind_rows(rows)
+}
+
+cohen_kappa <- function(a, b) {
+  po <- mean(a == b)
+  pe <- mean(a) * mean(b) + (1 - mean(a)) * (1 - mean(b))
+  if (pe >= 1) {
+    return(0)
+  }
+  (po - pe) / (1 - pe)
+}
+
+build_consensus_panel <- function(panel_2018, followup_2019, muse_q) {
+  p18 <- panel_2018 |>
+    dplyr::filter(.data$city %in% FOLLOWUP_ORDER) |>
+    dplyr::mutate(idx = as.integer(stringr::str_extract(.data$url_img0, "[0-9]+(?=[.]jpg)"))) |>
+    dplyr::select(
+      "city", "idx", "url_img0",
+      p18 = "potholes", c18 = "cracks", m18 = "clear_road_markings",
+      l18 = "litter", s18 = "paved_sidewalk"
+    )
+
+  p19 <- followup_2019 |>
+    dplyr::summarize(
+      p19 = mean(.data$potholes) >= 0.5,
+      c19 = mean(.data$cracks) >= 0.5,
+      m19 = mean(.data$clear_road_markings) >= 0.5,
+      l19 = mean(.data$litter) >= 0.5,
+      s19 = mean(.data$paved_sidewalk) >= 0.5,
+      .by = c("city", "url_img0")
+    )
+
+  mq <- muse_q |>
+    dplyr::filter(.data$city %in% FOLLOWUP_ORDER, .data$image_available) |>
+    dplyr::select(
+      "city",
+      url_img0 = "image",
+      pm = "potholes", cm = "cracks", mm = "clear_road_markings",
+      lm = "litter", sm = "paved_sidewalk"
+    )
+
+  p18 |>
+    dplyr::inner_join(p19, by = c("city", "url_img0")) |>
+    dplyr::inner_join(mq, by = c("city", "url_img0"))
+}
+
+summarize_validation <- function(hand_df, consensus_df) {
+  joined <- dplyr::inner_join(hand_df, consensus_df, by = c("city", "idx"))
+  specs <- list(
+    list(label = "Clear markings", k = "clear_road_markings", a18 = "m18", a19 = "m19", am = "mm"),
+    list(label = "Paved sidewalk", k = "paved_sidewalk", a18 = "s18", a19 = "s19", am = "sm"),
+    list(label = "Litter", k = "litter", a18 = "l18", a19 = "l19", am = "lm"),
+    list(label = "Cracks", k = "cracks", a18 = "c18", a19 = "c19", am = "cm"),
+    list(label = "Potholes", k = "potholes", a18 = "p18", a19 = "p19", am = "pm")
+  )
+  rows <- lapply(specs, function(sp) {
+    k <- joined[[sp$k]]
+    a18 <- joined[[sp$a18]]
+    a19 <- joined[[sp$a19]]
+    am <- joined[[sp$am]]
+    ok <- !is.na(k) & !is.na(a18) & !is.na(a19) & !is.na(am)
+    k <- k[ok]
+    a18 <- a18[ok]
+    a19 <- a19[ok]
+    am <- am[ok]
+    dplyr::tibble(
+      feature = sp$label,
+      n_images = length(k),
+      hand_pct = 100 * mean(k),
+      agree_2018 = 100 * mean(k == a18),
+      kappa_2018 = cohen_kappa(k, a18),
+      agree_2019 = 100 * mean(k == a19),
+      kappa_2019 = cohen_kappa(k, a19),
+      agree_muse = 100 * mean(k == am),
+      kappa_muse = cohen_kappa(k, am)
     )
   })
   dplyr::bind_rows(rows)

@@ -8,6 +8,7 @@ MS_DIR <- "ms"
 PRESENT_DIR <- "present"
 
 CITY_ORDER <- c("bangkok", "jakarta", "lagos", "wayne")
+FOLLOWUP_ORDER <- c("bangkok", "jakarta", "lagos")
 COVERAGE_ORDER <- c("bangkok", "dhaka", "jakarta", "lagos", "wayne")
 
 CITY_LABELS <- c(
@@ -64,6 +65,18 @@ JAKARTA_FIRST_SURVEY_PATH <- file.path(
   DATA_RAW_DIR,
   "mturk",
   "jakarta_mturk_2018_06_02.csv"
+)
+
+FOLLOWUP_SOURCES <- list(
+  bangkok = file.path(DATA_RAW_DIR, "mturk_new", "bangkok_mturk_2019_03_11.csv"),
+  jakarta = file.path(DATA_RAW_DIR, "mturk_new", "jakarta_mturk_2019_02_22.csv"),
+  lagos = file.path(DATA_RAW_DIR, "mturk_new", "lagos_mturk_2019_03_19.csv")
+)
+
+HAND_CODING_SOURCES <- list(
+  bangkok = file.path(DATA_RAW_DIR, "ko", "ko_bangkok.csv"),
+  jakarta = file.path(DATA_RAW_DIR, "ko", "ko_jakarta.csv"),
+  lagos = file.path(DATA_RAW_DIR, "ko", "ko_lagos.csv")
 )
 
 WAYNE_ASKGEO_PATH <- file.path(

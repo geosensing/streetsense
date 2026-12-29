@@ -58,6 +58,7 @@ load_city_survey <- function(city, metadata_path = NULL, mturk_path = NULL) {
     dplyr::mutate(city = city) |>
     dplyr::select(
       "city",
+      "url_img0",
       "osm_type",
       "date",
       dplyr::all_of(OUTCOME_COLUMNS)
@@ -133,4 +134,53 @@ load_muse_focused <- function(matched_path = NULL, ratings_path = NULL) {
     dplyr::select("sha256", "pothole", "litter", "pothole_reason", "litter_reason")
 
   dplyr::left_join(matched, ratings, by = "sha256")
+}
+
+has_box_label <- function(json_vec, label) {
+  vapply(json_vec, function(raw) {
+    if (is.na(raw) || !nzchar(raw)) {
+      return(FALSE)
+    }
+    boxes <- jsonlite::fromJSON(raw)
+    is.data.frame(boxes) && "label" %in% names(boxes) && any(boxes$label == label)
+  }, logical(1))
+}
+
+load_followup_2019 <- function() {
+  frames <- lapply(FOLLOWUP_ORDER, function(city) {
+    raw <- readr::read_csv(FOLLOWUP_SOURCES[[city]], show_col_types = FALSE) |>
+      dplyr::filter(!is.na(.data$WorkerId), .data$AssignmentStatus != "Rejected")
+
+    dplyr::tibble(
+      city = city,
+      url_img0 = raw[["Input.url_img0"]],
+      potholes = has_box_label(raw[["Answer.annotatedResult.boundingBoxes"]], "Pothole"),
+      cracks = has_box_label(raw[["Answer.annotatedResult.boundingBoxes"]], "Crack"),
+      clear_road_markings = as.logical(raw[["Answer.radios.clear"]]),
+      litter = as.logical(raw[["Answer.Do you see any of the following?.Litter"]]),
+      paved_sidewalk = as.logical(raw[["Answer.Do you see any of the following?.A paved sidewalk"]])
+    )
+  })
+  dplyr::bind_rows(frames)
+}
+
+load_hand_coding <- function() {
+  frames <- lapply(FOLLOWUP_ORDER, function(city) {
+    raw <- readr::read_csv(
+      HAND_CODING_SOURCES[[city]],
+      show_col_types = FALSE,
+      name_repair = "minimal"
+    )
+    dplyr::tibble(
+      city = city,
+      idx = suppressWarnings(as.integer(raw[["url"]])),
+      potholes = raw[["pothole"]] == 1,
+      cracks = raw[["cracks"]] == 1,
+      clear_road_markings = raw[["clear markings"]] == 1,
+      litter = raw[["Litter"]] == 1,
+      paved_sidewalk = raw[["sidewalk"]] == 1
+    ) |>
+      dplyr::filter(!is.na(.data$idx))
+  })
+  dplyr::bind_rows(frames)
 }
