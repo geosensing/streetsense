@@ -58,7 +58,8 @@ Individual targets: `make analysis`, `make paper`, `make slides`, `make format`,
 
 * [R/](R/): reusable R helpers for loading raw exports, computing summaries and OLS models, and rendering booktabs LaTeX tables.
 * [scripts/](scripts/): numbered R pipeline (`01_prepare_data.R`, `02_estimate.R`, `03_tables.R`, `99_run_all.R`).
-* [data/](data/): raw archived inputs under [data/raw/](data/raw/) and generated intermediates under `data/derived/` (see [data/README.md](data/README.md)).
+* [data/](data/): raw archived inputs under [data/raw/](data/raw/) (including saved Muse Spark 1.3 JSONL outputs under [data/raw/muse/](data/raw/muse/)) and generated intermediates under `data/derived/` (see [data/README.md](data/README.md)).
+* [docs/prompts/](docs/prompts/): exact prompts used for the Muse Spark 1.3 vision-model coding passes.
 * [tabs/](tabs/): generated LaTeX table fragments included into [ms/street_sense.tex](ms/street_sense.tex) and [present/streetsense.tex](present/streetsense.tex).
 * [figs/](figs/), [ms/](ms/), [present/](present/), [tests/testthat/](tests/testthat/).
 

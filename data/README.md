@@ -9,6 +9,7 @@ Archived inputs committed with the original study:
 - `mturk/`: 2018 Amazon Mechanical Turk worker coding exports and survey screenshots for Bangkok, Jakarta (initial and second rounds), Lagos, and Wayne County.
 - `mturk_new/`: 2019 follow-up MTurk coding exports, screenshot, and notes (`lagos_note.md`).
 - `ko/`: hand-coded 100-image subsamples for Bangkok, Jakarta, and Lagos (`ko_*.csv`, `ko_*.xlsx`) and coding notes (`ko_note.txt`).
+- `muse/`: portable Meta Muse Spark 1.3 Contributor outputs on the archived north-facing Street View photographs (`questionnaire.jsonl` for all five study areas using the original MTurk questionnaire wording; `matched_images.jsonl` and `ratings.jsonl` for the focused Jakarta and Lagos pothole/litter prompt). Exact prompt text lives under `docs/prompts/`.
 
 ## `derived/`
 

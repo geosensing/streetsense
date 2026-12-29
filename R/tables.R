@@ -91,3 +91,47 @@ tab_road_conditions_slides <- function(summary_df) {
   ) |>
     as.character()
 }
+
+tab_muse_questionnaire <- function(muse_q_summary) {
+  display <- dplyr::tibble(
+    Place = unname(CITY_LABELS[muse_q_summary$city]),
+    Views = fmt_int(muse_q_summary$n_views),
+    Potholes = sprintf("%.1f", muse_q_summary$potholes),
+    Cracks = sprintf("%.1f", muse_q_summary$cracks),
+    `Clear markings` = sprintf("%.1f", muse_q_summary$clear_road_markings),
+    Answered = sprintf("%.1f", muse_q_summary$roads_w_markings),
+    Litter = sprintf("%.1f", muse_q_summary$litter),
+    Sidewalk = sprintf("%.1f", muse_q_summary$paved_sidewalk)
+  )
+
+  knitr::kable(
+    display,
+    format = "latex",
+    booktabs = TRUE,
+    escape = FALSE,
+    linesep = "",
+    align = "lrrrrrrr"
+  ) |>
+    as.character()
+}
+
+tab_muse_focused <- function(muse_f_summary) {
+  display <- dplyr::tibble(
+    Place = unname(CITY_LABELS[muse_f_summary$city]),
+    Feature = muse_f_summary$feature,
+    Starts = fmt_int(muse_f_summary$starts),
+    `2018 MTurk` = sprintf("%.1f", muse_f_summary$mturk_2018_pct),
+    `Muse yes` = sprintf("%.1f", muse_f_summary$muse_yes_pct),
+    `Muse unclear` = sprintf("%.1f", muse_f_summary$muse_unclear_pct)
+  )
+
+  knitr::kable(
+    display,
+    format = "latex",
+    booktabs = TRUE,
+    escape = FALSE,
+    linesep = "",
+    align = "llrrrr"
+  ) |>
+    as.character()
+}

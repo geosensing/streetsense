@@ -93,3 +93,40 @@ load_wayne_income <- function(askgeo_path = NULL, mturk_path = NULL) {
       dplyr::all_of(OUTCOME_COLUMNS)
     )
 }
+
+read_jsonl <- function(path) {
+  con <- file(path, open = "r")
+  on.exit(close(con), add = TRUE)
+  jsonlite::stream_in(con, verbose = FALSE) |>
+    dplyr::as_tibble()
+}
+
+load_muse_questionnaire <- function(path = NULL) {
+  read_jsonl(path %||% MUSE_QUESTIONNAIRE_PATH) |>
+    dplyr::mutate(
+      city = ifelse(.data$city == "wayne2", "wayne", .data$city),
+      clear_road_markings = !is.na(.data$clear_markings) & .data$clear_markings == "Yes",
+      roads_w_markings = !is.na(.data$clear_markings) & .data$clear_markings %in% c("Yes", "No")
+    ) |>
+    dplyr::select(
+      "city",
+      "start_id",
+      "image",
+      "sha256",
+      "image_available",
+      "potholes",
+      "cracks",
+      "clear_road_markings",
+      "roads_w_markings",
+      "litter",
+      "paved_sidewalk"
+    )
+}
+
+load_muse_focused <- function(matched_path = NULL, ratings_path = NULL) {
+  matched <- read_jsonl(matched_path %||% MUSE_MATCHED_PATH)
+  ratings <- read_jsonl(ratings_path %||% MUSE_RATINGS_PATH) |>
+    dplyr::select("sha256", "pothole", "litter", "pothole_reason", "litter_reason")
+
+  dplyr::left_join(matched, ratings, by = "sha256")
+}

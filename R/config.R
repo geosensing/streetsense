@@ -72,6 +72,10 @@ WAYNE_ASKGEO_PATH <- file.path(
   "wayne2-askgeo.csv"
 )
 
+MUSE_QUESTIONNAIRE_PATH <- file.path(DATA_RAW_DIR, "muse", "questionnaire.jsonl")
+MUSE_MATCHED_PATH <- file.path(DATA_RAW_DIR, "muse", "matched_images.jsonl")
+MUSE_RATINGS_PATH <- file.path(DATA_RAW_DIR, "muse", "ratings.jsonl")
+
 OUTCOME_COLUMNS <- c(
   "potholes",
   "cracks",

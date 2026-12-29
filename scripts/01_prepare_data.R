@@ -1,11 +1,13 @@
 # 01_prepare_data.R
-# Load raw Google Street View metadata and 2018 MTurk coding exports, recode
-# road-condition indicators, and write analysis-ready derived RDS panels.
+# Load raw Google Street View metadata, 2018 MTurk coding exports, and saved
+# Muse Spark 1.3 responses, and write analysis-ready derived RDS panels.
 #
 # Outputs:
 #   data/derived/coverage_summary.rds
 #   data/derived/road_conditions_panel.rds
 #   data/derived/wayne_income_panel.rds
+#   data/derived/muse_questionnaire_panel.rds
+#   data/derived/muse_focused_panel.rds
 
 source(file.path("R", "config.R"))
 source(file.path("R", "io.R"))
@@ -40,3 +42,18 @@ message(
   )
 )
 saveRDS(wayne_panel, file.path(DATA_DERIVED_DIR, "wayne_income_panel.rds"))
+
+# 4. Load saved Muse Spark 1.3 responses ---
+muse_q <- load_muse_questionnaire()
+message(
+  sprintf(
+    "Prepared Muse five-site questionnaire panel: %d rows (%d usable views)",
+    nrow(muse_q),
+    sum(muse_q$image_available)
+  )
+)
+saveRDS(muse_q, file.path(DATA_DERIVED_DIR, "muse_questionnaire_panel.rds"))
+
+muse_f <- load_muse_focused()
+message(sprintf("Prepared Muse focused Jakarta/Lagos panel: %d starts", nrow(muse_f)))
+saveRDS(muse_f, file.path(DATA_DERIVED_DIR, "muse_focused_panel.rds"))

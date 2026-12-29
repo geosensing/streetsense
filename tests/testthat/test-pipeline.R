@@ -69,12 +69,37 @@ testthat::test_that("first Jakarta survey shows clarity response rate is not mar
   testthat::expect_equal(sum(!is.na(no_markings$q2) & no_markings$q2 == "Yes"), 45L)
 })
 
+testthat::test_that("Muse summaries match saved JSONL outputs and hand coding", {
+  muse_q <- readRDS(file.path(DATA_DERIVED_DIR, "muse_questionnaire_summary.rds"))
+  muse_f <- readRDS(file.path(DATA_DERIVED_DIR, "muse_focused_summary.rds"))
+  muse_hand <- readRDS(file.path(DATA_DERIVED_DIR, "muse_hand_coding_summary.rds"))
+
+  testthat::expect_equal(sum(muse_q$n_views), 7914L)
+  testthat::expect_equal(round(muse_q$paved_sidewalk[muse_q$city == "wayne"], 1), 67.4)
+  testthat::expect_equal(round(muse_q$litter[muse_q$city == "lagos"], 1), 20.2)
+  testthat::expect_equal(round(muse_q$litter[muse_q$city == "jakarta"], 1), 8.9)
+
+  testthat::expect_equal(nrow(muse_f), 4L)
+  testthat::expect_equal(
+    muse_hand$muse_yes_on_pos[muse_hand$feature == "Potholes"],
+    0L
+  )
+  testthat::expect_equal(
+    muse_hand$muse_yes_on_pos[muse_hand$feature == "Litter"],
+    22L
+  )
+})
+
 testthat::test_that("generated tables are included without hand-rolled tabulars", {
   cov_df <- readRDS(file.path(DATA_DERIVED_DIR, "coverage_summary.rds"))
   summary_df <- readRDS(file.path(DATA_DERIVED_DIR, "road_conditions_summary.rds"))
+  muse_q_df <- readRDS(file.path(DATA_DERIVED_DIR, "muse_questionnaire_summary.rds"))
+  muse_f_df <- readRDS(file.path(DATA_DERIVED_DIR, "muse_focused_summary.rds"))
 
   cov_table <- paste(readLines(file.path(TABS_DIR, "coverage.tex"), warn = FALSE), collapse = "\n")
   ms_table <- paste(readLines(file.path(TABS_DIR, "road_conditions.tex"), warn = FALSE), collapse = "\n")
+  muse_q_table <- paste(readLines(file.path(TABS_DIR, "muse_questionnaire.tex"), warn = FALSE), collapse = "\n")
+  muse_f_table <- paste(readLines(file.path(TABS_DIR, "muse_focused.tex"), warn = FALSE), collapse = "\n")
   slides_table <- paste(
     readLines(file.path(TABS_DIR, "road_conditions_slides.tex"), warn = FALSE),
     collapse = "\n"
@@ -82,6 +107,8 @@ testthat::test_that("generated tables are included without hand-rolled tabulars"
 
   testthat::expect_equal(cov_table, tab_coverage(cov_df))
   testthat::expect_equal(ms_table, tab_road_conditions(summary_df))
+  testthat::expect_equal(muse_q_table, tab_muse_questionnaire(muse_q_df))
+  testthat::expect_equal(muse_f_table, tab_muse_focused(muse_f_df))
   testthat::expect_equal(slides_table, tab_road_conditions_slides(summary_df))
 
   ms_src <- paste(readLines(file.path(MS_DIR, "street_sense.tex"), warn = FALSE), collapse = "\n")
@@ -89,6 +116,8 @@ testthat::test_that("generated tables are included without hand-rolled tabulars"
 
   testthat::expect_true(grepl("\\\\input\\{\\.\\./tabs/coverage\\.tex\\}", ms_src))
   testthat::expect_true(grepl("\\\\input\\{\\.\\./tabs/road_conditions\\.tex\\}", ms_src))
+  testthat::expect_true(grepl("\\\\input\\{\\.\\./tabs/muse_questionnaire\\.tex\\}", ms_src))
+  testthat::expect_true(grepl("\\\\input\\{\\.\\./tabs/muse_focused\\.tex\\}", ms_src))
   testthat::expect_false(grepl("\\\\begin\\{tabular\\}", ms_src))
   testthat::expect_true(grepl("\\\\input\\{\\.\\./tabs/road_conditions_slides\\.tex\\}", present_src))
   testthat::expect_false(grepl("\\\\begin\\{tabular\\}\\{\\@\\{\\}lllllll\\@\\{\\}\\}", present_src))

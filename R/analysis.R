@@ -72,3 +72,67 @@ estimate_wayne_income_models <- function(wayne_panel) {
   })
   dplyr::bind_rows(fits)
 }
+
+summarize_muse_questionnaire <- function(muse_q) {
+  muse_q |>
+    dplyr::filter(.data$image_available) |>
+    dplyr::mutate(city = factor(.data$city, levels = COVERAGE_ORDER)) |>
+    dplyr::summarize(
+      n_views = dplyr::n(),
+      dplyr::across(dplyr::all_of(OUTCOME_COLUMNS), \(x) 100 * mean(x)),
+      .by = "city"
+    ) |>
+    dplyr::arrange(.data$city) |>
+    dplyr::mutate(city = as.character(.data$city))
+}
+
+summarize_muse_focused <- function(muse_f) {
+  rows <- lapply(c("jakarta", "lagos"), function(place) {
+    sub_df <- muse_f[muse_f$city == place, ]
+    dplyr::tibble(
+      city = place,
+      feature = c("Potholes", "Litter"),
+      starts = nrow(sub_df),
+      mturk_2018_pct = c(
+        100 * mean(sub_df$pothole_2018),
+        100 * mean(sub_df$litter_2018)
+      ),
+      muse_yes_pct = c(
+        100 * mean(sub_df$pothole == "yes"),
+        100 * mean(sub_df$litter == "yes")
+      ),
+      muse_unclear_pct = c(
+        100 * mean(sub_df$pothole == "unclear"),
+        100 * mean(sub_df$litter == "unclear")
+      )
+    )
+  })
+  dplyr::bind_rows(rows)
+}
+
+summarize_muse_hand_coding <- function(muse_f) {
+  features <- list(
+    list(name = "Potholes", hand_col = "pothole_hand", muse_col = "pothole"),
+    list(name = "Litter", hand_col = "litter_hand", muse_col = "litter")
+  )
+  rows <- lapply(features, function(feat) {
+    hand_val <- muse_f[[feat$hand_col]]
+    muse_val <- muse_f[[feat$muse_col]]
+    keep <- !is.na(hand_val)
+    pos <- keep & hand_val == 1
+    neg <- keep & hand_val == 2
+    dplyr::tibble(
+      feature = feat$name,
+      n_hand = sum(keep),
+      hand_pos = sum(pos),
+      muse_yes_on_pos = sum(pos & muse_val == "yes"),
+      muse_unclear_on_pos = sum(pos & muse_val == "unclear"),
+      muse_no_on_pos = sum(pos & muse_val == "no"),
+      hand_neg = sum(neg),
+      muse_yes_on_neg = sum(neg & muse_val == "yes"),
+      muse_unclear_on_neg = sum(neg & muse_val == "unclear"),
+      muse_no_on_neg = sum(neg & muse_val == "no")
+    )
+  })
+  dplyr::bind_rows(rows)
+}
