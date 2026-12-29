@@ -1,10 +1,12 @@
 # 01_prepare_data.R
-# Load raw Google Street View metadata, 2018 MTurk coding exports, and saved
-# Muse Spark 1.3 responses, and write analysis-ready derived RDS panels.
+# Load raw Google Street View metadata, 2018/2019 MTurk coding exports,
+# 300-image hand-coding audit, and saved Muse Spark 1.3 responses.
 #
 # Outputs:
 #   data/derived/coverage_summary.rds
 #   data/derived/road_conditions_panel.rds
+#   data/derived/followup_2019_panel.rds
+#   data/derived/hand_coding_panel.rds
 #   data/derived/wayne_income_panel.rds
 #   data/derived/muse_questionnaire_panel.rds
 #   data/derived/muse_focused_panel.rds
@@ -31,7 +33,16 @@ message(
 )
 saveRDS(panel, file.path(DATA_DERIVED_DIR, "road_conditions_panel.rds"))
 
-# 3. Load and recode Wayne County income panel ---
+# 3. Load 2019 bounding-box follow-up and 300-image hand-coding audit ---
+followup <- load_followup_2019()
+message(sprintf("Prepared 2019 follow-up panel: %d assignments", nrow(followup)))
+saveRDS(followup, file.path(DATA_DERIVED_DIR, "followup_2019_panel.rds"))
+
+hand_df <- load_hand_coding()
+message(sprintf("Prepared hand-coding audit panel: %d rows", nrow(hand_df)))
+saveRDS(hand_df, file.path(DATA_DERIVED_DIR, "hand_coding_panel.rds"))
+
+# 4. Load and recode Wayne County income panel ---
 wayne_panel <- load_wayne_income()
 non_missing_income <- sum(!is.na(wayne_panel$UsTract2010_AcsIncomePerCapita))
 message(
@@ -43,7 +54,7 @@ message(
 )
 saveRDS(wayne_panel, file.path(DATA_DERIVED_DIR, "wayne_income_panel.rds"))
 
-# 4. Load saved Muse Spark 1.3 responses ---
+# 5. Load saved Muse Spark 1.3 responses ---
 muse_q <- load_muse_questionnaire()
 message(
   sprintf(

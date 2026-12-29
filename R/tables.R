@@ -177,3 +177,28 @@ tab_wayne_income <- function(wayne_summary) {
   ) |>
     as.character()
 }
+
+fmt_agree_kappa <- function(agree_pct, kappa_val) {
+  sprintf("%.1f\\%% (%.2f)", agree_pct, kappa_val)
+}
+
+tab_validation <- function(val_summary) {
+  display <- dplyr::tibble(
+    Feature = val_summary$feature,
+    `Audit (\\%)` = sprintf("%.1f", val_summary$hand_pct),
+    `2018 MTurk` = fmt_agree_kappa(val_summary$agree_2018, val_summary$kappa_2018),
+    `2019 MTurk` = fmt_agree_kappa(val_summary$agree_2019, val_summary$kappa_2019),
+    Muse = fmt_agree_kappa(val_summary$agree_muse, val_summary$kappa_muse),
+    `Majority ($\\ge 2$/3)` = fmt_agree_kappa(val_summary$agree_maj, val_summary$kappa_maj)
+  )
+
+  knitr::kable(
+    display,
+    format = "latex",
+    booktabs = TRUE,
+    escape = FALSE,
+    linesep = "",
+    align = "lrrrrr"
+  ) |>
+    as.character()
+}

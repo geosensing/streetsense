@@ -3,6 +3,7 @@
 #
 # Outputs:
 #   tabs/coverage.tex                 (included in ms/street_sense.tex)
+#   tabs/validation.tex               (included in ms/street_sense.tex)
 #   tabs/road_conditions.tex          (included in ms/street_sense.tex)
 #   tabs/wayne_income.tex             (included in ms/street_sense.tex)
 #   tabs/muse_questionnaire.tex       (included in ms/street_sense.tex)
@@ -21,6 +22,7 @@ write_atomic <- function(path, content) {
 # 1. Read derived summaries ---
 dir.create(TABS_DIR, recursive = TRUE, showWarnings = FALSE)
 coverage_df <- readRDS(file.path(DATA_DERIVED_DIR, "coverage_summary.rds"))
+val_df <- readRDS(file.path(DATA_DERIVED_DIR, "validation_summary.rds"))
 summary_df <- readRDS(file.path(DATA_DERIVED_DIR, "road_conditions_summary.rds"))
 wayne_df <- readRDS(file.path(DATA_DERIVED_DIR, "wayne_income_summary.rds"))
 muse_q_summary <- readRDS(file.path(DATA_DERIVED_DIR, "muse_questionnaire_summary.rds"))
@@ -28,6 +30,7 @@ muse_f_summary <- readRDS(file.path(DATA_DERIVED_DIR, "muse_focused_summary.rds"
 
 # 2. Export manuscript tables ---
 write_atomic(file.path(TABS_DIR, "coverage.tex"), tab_coverage(coverage_df))
+write_atomic(file.path(TABS_DIR, "validation.tex"), tab_validation(val_df))
 write_atomic(file.path(TABS_DIR, "road_conditions.tex"), tab_road_conditions(summary_df))
 write_atomic(file.path(TABS_DIR, "wayne_income.tex"), tab_wayne_income(wayne_df))
 write_atomic(file.path(TABS_DIR, "muse_questionnaire.tex"), tab_muse_questionnaire(muse_q_summary))

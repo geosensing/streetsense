@@ -35,7 +35,7 @@
 \maketitle
 
 \begin{abstract}
-How good are the public services and the public infrastructure? Does their quality vary by income? These are vital questions---they shed light on how well the government is doing its job, the consequences of disparities in local funding, etc. But there is little good data on many of these questions. We fill this gap by describing a scalable method of getting data on one crucial piece of public infrastructure: roads. We assess the quality of roads and sidewalks by exploiting data from Google Street View. We randomly sample locations on major roads, query Google Street View images for those locations and code the images using Amazon's Mechanical Turk. We apply this method to assess the quality of roads in Bangkok, Jakarta, Lagos, and Wayne County, Michigan. Jakarta's roads have nearly four times the potholes than roads of any other city. Surprisingly, the proportion of road segments with potholes in Bangkok, Lagos, and Wayne is about the same, between .06 and .07. Using the data, we also estimate the relation between the condition of the roads and local income in Wayne, MI. We find that roads in more affluent census tracts have somewhat fewer potholes.
+How good are the public services and the public infrastructure? Does their quality vary by income? These are vital questions---they shed light on how well the government is doing its job, the consequences of disparities in local funding, etc. But there is little good data on many of these questions. We fill this gap by describing a scalable method of getting data on one crucial piece of public infrastructure: roads. We assess the quality of roads and sidewalks by exploiting data from Google Street View. We randomly sample locations on major roads, query Google Street View images for those locations, and code the images using Amazon's Mechanical Turk and a multimodal vision model (Muse Spark 1.3), validating both against a 300-image manual audit. We apply this method across Bangkok, Dhaka, Jakarta, Lagos, and Wayne County, Michigan. Both crowdsourcing and automated vision coding agree closely on broad street infrastructure---clear road markings and paved sidewalks---where Bangkok and Wayne lead and Lagos and Dhaka lag, while smaller surface defects like potholes are noisier and sensitive to coding design. In Wayne, MI, roads in more affluent census tracts have somewhat fewer potholes, though the estimated gradient is imprecise.
 \end{abstract}
 
 \section{Introduction}
@@ -44,7 +44,7 @@ The poorer the quality of the public infrastructure and public services, general
 
 As these examples convey, the quality of public infrastructure and public services matters immensely. It sheds light on the quality of life, and on the resources and functioning of the government. So how good is the public infrastructure? And how good are the public services? More often than not, we have no good answer to these questions.
 
-In this paper, we introduce a method to answer questions about the quality of one important piece of public infrastructure: roads. We capitalize on \href{https://www.google.com/streetview/}{Google Street View} to learn about the condition of the roads. We randomly sample locations on the roads, get Google Street View images for those locations, and crowdsource the coding of the images. To illustrate the method's utility, we apply the method to learn about the condition of roads in Wayne (Michigan), Bangkok, Lagos, and Jakarta, and to assess the association between local income and the condition of the roads in Wayne. We also discuss ways this labeled data can be augmented and used to build automated systems to answer these questions at scale.
+In this paper, we introduce a method to answer questions about the quality of one important piece of public infrastructure: roads. We capitalize on \href{https://www.google.com/streetview/}{Google Street View} to learn about the condition of the roads. We randomly sample locations on the roads, get Google Street View images for those locations, and code the images using crowdsourcing and a vision model. To illustrate the method's utility, we apply the method to learn about the condition of roads in Wayne (Michigan), Bangkok, Dhaka, Lagos, and Jakarta, and to assess the association between local income and the condition of the roads in Wayne.
 
 \section{Learning From Google Street View}
 
@@ -56,7 +56,9 @@ But how do we efficiently capitalize on Google Street View data? We could downlo
 
 To efficiently learn about the condition of the streets, sidewalks, and such, from Google Street View data, we devise a new workflow. We start by downloading data on the kinds of roads we are interested from \href{https://www.openstreetmap.org}{Open Street Map} (OSM). We then chunk the roads into half a kilometer segments, and then randomly sample from the segments. (The open source Python package \href{https://github.com/geosensing/geo-sampling}{geo-sampling} \citep{laoha2017} implements this workflow.) We then take the starting latitude and longitude of the sampled segments and query the \href{https://developers.google.com/maps/documentation/streetview/intro}{Google Street View API}.
 
-\section{Application}
+\section{Data and Measurement}
+
+\subsection{Sampling and Coverage}
 
 To illustrate the utility of the method, we apply it to learn the condition of the roads, the condition of the sidewalks, and the presence of litter on the streets in four prominent third-world cities and one poor American county.
 
@@ -86,7 +88,7 @@ To learn the condition of roads in Bangkok, Dhaka, Jakarta, Lagos, and Wayne, MI
 \includegraphics[width=\textwidth]{../figs/wayne2-gmap.png}
 \end{figure}
 
-Next, we used the Google Street View API to download images at the starting point of each random road segment. Sometimes the Google API came back empty. We take the proportion of successful queries as an estimate of Google Street View coverage of the primary, secondary, tertiary, and trunk roads in the respective city (Table~\ref{tab:coverage}). In Dhaka, just 24.6\% of queries returned a panorama (Figure~\ref{fig:google_dhaka}). Given the low coverage of Dhaka, we dropped Dhaka from the image coding. In all, we have rated starts for 999 locations in Bangkok, 978 in Jakarta, 872 in Lagos, and 4,828 in Wayne. Eight Bangkok starts and one Dhaka start returned Google's ``Sorry, we have no imagery here'' placeholder graphic in the archived north-facing JPEG despite a successful metadata lookup. Each photo captures a small segment of the road. (All the photos are available on \href{https://dataverse.harvard.edu/dataset.xhtml?persistentId=doi:10.7910/DVN/L3HN0K}{Harvard Dataverse}.)
+Next, we used the Google Street View API to download images at the starting point of each random road segment. Sometimes the Google API came back empty. We take the proportion of successful queries as an estimate of Google Street View coverage of the primary, secondary, tertiary, and trunk roads in the respective city (Table~\ref{tab:coverage}). In Dhaka, just 24.6\% of queries returned a panorama (Figure~\ref{fig:google_dhaka}), heavily skewed toward trunk roads (47\% of available views). Given the low coverage of Dhaka, we dropped Dhaka from the MTurk coding, though we include its 245 usable views in our vision-model pass below. In all, we have rated MTurk starts for 999 locations in Bangkok, 978 in Jakarta, 872 in Lagos, and 4,828 in Wayne. Eight Bangkok starts and one Dhaka start returned Google's ``Sorry, we have no imagery here'' placeholder graphic in the archived north-facing JPEG despite a successful metadata lookup. Each photo captures a small segment of the road. (All the photos are available on \href{https://dataverse.harvard.edu/dataset.xhtml?persistentId=doi:10.7910/DVN/L3HN0K}{Harvard Dataverse}.)
 
 \begin{table}[htbp]
 \centering
@@ -94,21 +96,35 @@ Next, we used the Google Street View API to download images at the starting poin
 \input{../tabs/coverage.tex}
 \end{table}
 
-Next, we recruited workers on Amazon's Mechanical Turk (MTurk) to code the images for the condition of the roads. To ensure quality, we only recruited `master' workers. We asked them if the segment of the road in the image had any 1) cracks, and 2) potholes. We also asked them, ``if there are any road markings on the road, are they clear?'' Lastly, we asked them if there was any litter and if the sidewalks were paved. The final survey for Bangkok, Jakarta, and Wayne, MI was the same (see Figure~\ref{fig:mturk_bangkok}).\footnote{We initially got Jakarta's images coded using alternate instrumentation (see Figure~\ref{fig:mturk_jakarta}). But we were concerned that this would lead to incommensurability. So we did another round of data collection with the same instrument.} Lagos' survey differed in very minor ways from Bangkok, Jakarta, and Wayne's (see Figure~\ref{fig:mturk_lagos}). We paid MTurkers 5 cents for answering the short survey for each image. To ensure quality, we also checked a few images at random to see if the coding was reasonable. We found one instance where one worker's judgments seemed really off and decided to reject those HITs.
+\subsection{Coding Road Conditions and Validation}
+
+We coded the archived north-facing photographs using three methods and validated all three against an independent manual audit.
+
+First, in 2018 we recruited `master' workers on Amazon's Mechanical Turk (MTurk) at 5 cents per image to answer a short checkbox survey: whether the road segment had any 1) cracks or 2) potholes, ``if there are any road markings on the road, are they clear?'', and whether there was any litter or a paved sidewalk. The final survey for Bangkok, Jakarta, and Wayne, MI was identical (Figure~\ref{fig:mturk_bangkok}),\footnote{We initially got Jakarta's images coded using alternate instrumentation (Figure~\ref{fig:mturk_jakarta}), then ran a second round with the shared instrument for comparability.} and Lagos' survey differed only slightly (Figure~\ref{fig:mturk_lagos}). We rejected HITs from one worker whose judgments were clearly off. Second, in 2019 we ran a two-rater bounding-box follow-up on the same archived Bangkok, Jakarta, and Lagos photographs, requiring workers to draw boxes around potholes and cracks and adding an explicit ``no markings'' radio button. Third, we passed every usable archived north-facing photograph across all five study areas ($N = 7{,}914$, including Dhaka) to Meta's Muse Spark 1.3 Contributor model using the exact 2018 questionnaire text, with no city label or human ratings.
+
+To evaluate measurement quality across methods, one co-author manually coded a random 100-image subsample in each of Bangkok, Jakarta, and Lagos ($N = 300$). Table~\ref{tab:validation} reports raw percentage agreement and chance-corrected Cohen's $\kappa$ against this manual audit for 2018 MTurk, 2019 MTurk ($\ge 1$ of 2 raters), Muse, and a three-way majority vote ($\ge 2$ of 2018, 2019, and Muse).
+
+\begin{table}[htbp]
+\centering
+\caption{Agreement with the 300-Image Manual Audit Across Coding Methods (Percent Agreement and Cohen's $\kappa$).}\label{tab:validation}
+\small\input{../tabs/validation.tex}
+
+\smallskip\begin{minipage}{.92\linewidth}\footnotesize
+Evaluated on 100 randomly sampled images each in Bangkok, Jakarta, and Lagos ($N = 300$). Audit (\%) gives the prevalence in the co-author's manual coding. Each remaining cell reports raw percent agreement with Cohen's $\kappa$ in parentheses. 2019 MTurk counts an image as positive if at least one of the two raters flagged the feature; Majority ($\ge 2$/3) requires agreement by at least two of 2018 MTurk, 2019 MTurk, and Muse.
+\end{minipage}
+\end{table}
+
+Two clear lessons emerge from Table~\ref{tab:validation}. First, on four of the five features---clear road markings ($\kappa = 0.70$), paved sidewalks ($0.66$), litter ($0.55$), and cracks ($0.45$)---Muse matches or outperforms both MTurk rounds against the manual audit by 9 to 15 percentage points. Second, potholes are the hardest feature to code from single Street View frames: stitching glitches and shadows mimic potholes, single-rater 2018 checkboxes are noisy ($\kappa = 0.21$), and Muse is overly conservative ($\kappa = 0.00$, flagging 0 of the 300 audit images). Combining all three sources via majority vote achieves the highest agreement on potholes ($\kappa = 0.26$, 92.0\% raw agreement) while matching Muse's accuracy on the other four features. Accordingly, in the results below we report the 2018 MTurk benchmark, the five-site Muse pass (which extends coverage to Dhaka on the four validated features), and the three-city majority-vote consensus where instruments diverge.
 
 \section{Results}
 
 Lest the readers miss an obvious point, before we present the results, we would like to draw their attention to it. Differences in the quality of roads across cities do not by default capture the extent of the road network. The extent of road network is easy to compute and regularly cited. Our contribution is measurement of quality of roads, sidewalks, and litter on the streets efficiently.
 
-The proportion of road segments flagged for potholes in Jakarta is an astonishing .23. The commensurate number for Bangkok, Lagos, and Wayne is between .06--.07. But what does that mean? As we mentioned above, each image captures a small segment of the street. If we assume that a photo captures .5 km, a 10 km journey spans 20 such intervals, so .23 $\times$ 20 = 4.6 intervals would be expected to contain at least one pothole. That would make for a rough ride.
-
-When it comes to cracks in the road, Wayne takes the top spot---the proportion of segments in Wayne with cracks is .62 followed by .44 for Jakarta and .24 and .20 for Bangkok and Lagos respectively. The high proportion is not particularly noteworthy for Wayne given its latitude, but it is noteworthy for Jakarta.
-
-Jakarta is also the dirtiest of the 4 cities with .21 of the segments containing litter. Lagos comes second with .15 of the segments with litter. Lagos also takes the bottom spot for paved sidewalks---just .30 of the segments have a paved sidewalk.
+Table~\ref{tab:conditions} reports the 2018 MTurk ratings across the four coded study areas, and Table~\ref{tab:muse_questionnaire} reports the Muse Spark 1.3 ratings across all five study areas including Dhaka.
 
 \begin{table}[htbp]
 \centering
-\caption{Condition of the Roads in Different Places.}\label{tab:conditions}
+\caption{Condition of the Roads in Different Places (2018 MTurk).}\label{tab:conditions}
 \small\input{../tabs/road_conditions.tex}
 
 \smallskip\begin{minipage}{.92\linewidth}\footnotesize
@@ -116,13 +132,23 @@ Each proportion uses all $N$ rated starts in the row. Clear markings is the shar
 \end{minipage}
 \end{table}
 
-Given there are differences across cities in the proportion of trunk, primary, secondary, and tertiary roads in the road network, we checked if cross-city comparisons are mostly capturing differences in road types than differences in conditions within each type of road. To examine this, we regressed the appropriate variable (whether or not there is a pothole, a crack) on the type of the road and city. Compared to tertiary roads, potholes are less common on primary roads (Diff. = $-.03$), secondary roads (Diff. = $-.01$), and trunk roads (Diff. = $-.05$). But adjusting for the type of road doesn't change the across-city estimates much. For instance, the difference in the proportion of segments with potholes between Wayne and Jakarta is still .16.
+\begin{table}[htbp]
+\centering
+\caption{Vision Model (Muse Spark 1.3) Responses to the Original Road Questionnaire Across All Five Study Areas (Percent).}\label{tab:muse_questionnaire}
+\small\input{../tabs/muse_questionnaire.tex}
 
-Moving to cracks in the road, compared to tertiary roads, primary, secondary, and trunk roads have fewer cracks with differences being $-.05$, $-.03$, and $-.09$ respectively. Like with potholes, adjusting for the kind of roads doesn't seem to make much of a difference for inferences from raw data for cross-city comparison.
+\smallskip\begin{minipage}{.92\linewidth}\footnotesize
+Each entry is a percentage of sampled starts with a usable north-facing photograph ($N = 7{,}914$, excluding eight Bangkok and one Dhaka Google no-imagery placeholders). Clear markings and Answered are percentages of all usable views; the remainder left the marking clarity question unanswered.
+\end{minipage}
+\end{table}
 
-Next, we analyzed the relationship between the condition of the roads and local income. To do that, we used the AskGeo API to get information on per capita income the census tract in which the lat/long lay. And we regressed whether a segment had a crack (or a pothole) or not on income split into quintiles.
+On broad street infrastructure, the rankings are invariant across every coding method. For clear road markings, Bangkok leads (81\% in 2018 MTurk, 79.8\% in Muse), followed by Wayne (60\% / 64.2\%), Dhaka (45.3\% in Muse), Jakarta (34\% / 32.3\%), and Lagos (23\% / 19.4\%). For paved sidewalks, Wayne leads (67\% in both 2018 and Muse), followed by Bangkok (51\% / 54.7\%), Jakarta (49\% / 48.3\%), Lagos (30\% / 30.6\%), and Dhaka (19.6\% in Muse). Adjusting for road class leaves all five-city rankings on markings and sidewalks unchanged.
 
-Before we present the results, a caveat. Given that we expect the largest relationship between quality of neighborhood roads and local income, we expect that our subsetting on primary, secondary, tertiary, and trunk roads to lead to smaller coefficients.
+On smaller surface defects and litter, combining instruments sharpens the 2018 picture. On cracks, Wayne takes the top spot in both 2018 (.62) and Muse (59.2\%), which is expected given its freeze--thaw climate. Among the developing cities, 2018 MTurk placed Jakarta (.44) well ahead of Bangkok (.24) and Lagos (.20), whereas both Muse (11.8\% Bangkok, 5.7\% Jakarta, 3.1\% Lagos, 2.9\% Dhaka) and the three-city majority vote (20.5\% Bangkok, 18.8\% Jakarta, 8.8\% Lagos) put Bangkok and Jakarta roughly tied ahead of Lagos. On litter, Bangkok is consistently cleanest (6\% in 2018, 3.6\% in Muse, 2.8\% majority vote), while Muse (20.2\% Lagos, 12.7\% Dhaka, 8.9\% Jakarta) and the three-city majority vote (21.5\% Lagos, 10.6\% Jakarta) place Lagos above Jakarta, reversing the 2018 single-rater order (.21 Jakarta vs.\ .15 Lagos). On potholes, 2018 workers flagged .23 of Jakarta segments compared with .06--.07 in Bangkok, Lagos, and Wayne; under the three-city majority vote, Jakarta remains first but at a much lower rate of 6.9\% (vs.\ 2.9\% in Lagos and 0.6\% in Bangkok), while Muse flags $\le 0.8\%$ everywhere (Appendix~\ref{app:muse} examines Muse's pothole conservatism in detail).
+
+Given there are differences across cities in the proportion of trunk, primary, secondary, and tertiary roads in the road network, we checked if cross-city comparisons are mostly capturing differences in road types rather than differences in conditions within each type of road. Regressing each indicator on road type and city shows that, compared to tertiary roads, potholes in 2018 are less common on primary roads (Diff.\ = $-.03$), secondary roads (Diff.\ = $-.01$), and trunk roads (Diff.\ = $-.05$). Adjusting for road type doesn't change the across-city estimates much: the Jakarta--Wayne pothole difference remains .16. Moving to cracks in the road, primary, secondary, and trunk roads likewise have fewer cracks than tertiary roads ($-.05$, $-.03$, and $-.09$, respectively), and the same negative road-type pattern holds under three-city majority-vote coding.
+
+Next, we analyzed the relationship between the condition of the roads and local income in Wayne County. To do that, we used the AskGeo API to get per capita income for the 2010 census tract in which each panorama lay, and regressed potholes and cracks on income split into quintiles. Before we present the results, a caveat: because we expect the largest relationship between road quality and local income on neighborhood roads, subsetting on primary, secondary, tertiary, and trunk roads should attenuate the relationship.
 
 In ascending order of tract income, the five quintiles had 78/949, 74/962, 60/925, 54/948, and 59/942 pothole flags (Table~\ref{tab:wayne_income}; 102 starts lacked tract income). The highest quintile was 1.96 percentage points below the lowest, with a 95\% confidence interval of $-4.49$ to $+0.58$ percentage points when clustering by both census tract (594) and MTurk worker (67). The relationship between local income and cracks was more uneven: the highest quintile had the fewest cracks (.59), while the middle quintiles were roughly flat.
 
@@ -136,27 +162,11 @@ Quintiles group the 4,726 rated Wayne County starts with non-missing 2006--2010 
 \end{minipage}
 \end{table}
 
-\subsection{Automated Coding with a Vision Model}
-
-To test whether a modern multimodal model can automate the same coding task, we passed each usable archived north-facing photograph across all five study areas ($N = 7{,}914$, excluding the nine Google no-imagery placeholders) to Meta's Muse Spark 1.3 Contributor model using the original MTurk questionnaire wording. Each request contained only one photograph and the questionnaire text, with no city name or human ratings (Table~\ref{tab:muse_questionnaire}).
-
-\begin{table}[htbp]
-\centering
-\caption{Vision Model (Muse Spark 1.3) Responses to the Original Road Questionnaire Across All Five Study Areas (Percent).}\label{tab:muse_questionnaire}
-\small\input{../tabs/muse_questionnaire.tex}
-
-\smallskip\begin{minipage}{.92\linewidth}\footnotesize
-Each entry is a percentage of sampled starts with a usable north-facing photograph ($N = 7,914$, excluding eight Bangkok and one Dhaka Google no-imagery placeholders). Clear markings and Answered are percentages of all usable views; the remainder left the marking clarity question unanswered.
-\end{minipage}
-\end{table}
-
-On broad structural features, Muse tracks the 2018 MTurk workers closely. Paved-sidewalk rates match within a few percentage points in every coded site (54.7\% vs.\ 51\% in Bangkok, 48.3\% vs.\ 49\% in Jakarta, 30.6\% vs.\ 30\% in Lagos, and 67.4\% vs.\ 67\% in Wayne), as do clear road markings (79.8\% vs.\ 81\%, 32.3\% vs.\ 34\%, 19.4\% vs.\ 23\%, and 64.2\% vs.\ 60\%) and cracks in Wayne (59.2\% vs.\ 62\%). On finer surface defects and litter, however, the model diverges sharply. Muse flagged potholes in at most 0.8\% of views in any city (35 views in total across 7,914 scenes), and reversed the Jakarta--Lagos litter ordering (20.2\% in Lagos vs.\ 8.9\% in Jakarta). Appendix~\ref{app:muse} reports a second, focused pothole-and-litter prompt on Jakarta and Lagos along with a direct comparison against the 200 hand-coded photographs.
-
 \section{Discussion}
 
-What is the condition of the streets? Are the streets paved? Do the streets have proper traffic signs and road markings? Is there litter on the streets? What proportion of vehicles on the streets is two-wheeled? And what proportion is man-powered, e.g., rickshaws? These are some of many the questions we can answer with \href{https://www.google.com/streetview/}{Google Street View}. In this paper, we provide a scalable way to answer such questions. We capitalize on \href{https://www.google.com/streetview/}{Google Street View}, pairing it with an open source Python package to randomly sample locations on the streets and crowdsourcing, to learn a host of compelling facts.
+What is the condition of the streets? Are the streets paved? Do the streets have proper traffic signs and road markings? Is there litter on the streets? What proportion of vehicles on the streets is two-wheeled? And what proportion is man-powered, e.g., rickshaws? These are some of many the questions we can answer with \href{https://www.google.com/streetview/}{Google Street View}. In this paper, we provide a scalable way to answer such questions. We capitalize on \href{https://www.google.com/streetview/}{Google Street View}, pairing it with an open source Python package to randomly sample locations on the streets and combining crowdsourcing with vision-model coding, to learn a host of compelling facts.
 
-The method that we describe here can be easily extended to automate the production of answers. Given that we are technically building a large labeled dataset, an obvious next step is to build a supervised machine learning infrastructure on top of it. Such an infrastructure can then provide automated estimates on many of these questions, along with useful caveats around coverage.
+Our validation exercise also highlights a practical division of labor for future automated measurement: off-the-shelf multimodal models already match or surpass crowdworkers on broad infrastructure and litter at minimal cost, while fine-grained surface defects like potholes still benefit from multi-rater human coding or task-specific training data.
 
 \clearpage
 \bibliographystyle{plainnat}

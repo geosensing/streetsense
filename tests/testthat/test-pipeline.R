@@ -103,14 +103,32 @@ testthat::test_that("Wayne quintile counts and two-way clustered CI match raw da
   testthat::expect_equal(w_ci$n_workers, 67L)
 })
 
+testthat::test_that("validation against 300-image audit and 3-city consensus match raw data", {
+  val <- readRDS(file.path(DATA_DERIVED_DIR, "validation_summary.rds"))
+  cons <- readRDS(file.path(DATA_DERIVED_DIR, "consensus_summary.rds"))
+
+  testthat::expect_true(all(val$n_images == 300L))
+  testthat::expect_equal(round(val$kappa_muse[val$feature == "Clear markings"], 2), 0.70)
+  testthat::expect_equal(round(val$kappa_muse[val$feature == "Paved sidewalk"], 2), 0.66)
+  testthat::expect_equal(round(val$kappa_muse[val$feature == "Litter"], 2), 0.55)
+  testthat::expect_equal(round(val$kappa_maj[val$feature == "Potholes"], 2), 0.26)
+
+  pot <- stats::setNames(round(cons$potholes, 1), cons$city)
+  lit <- stats::setNames(round(cons$litter, 1), cons$city)
+  testthat::expect_equal(unname(pot["jakarta"]), 6.9)
+  testthat::expect_equal(unname(lit["lagos"]), 21.5)
+})
+
 testthat::test_that("generated tables are included without hand-rolled tabulars", {
   cov_df <- readRDS(file.path(DATA_DERIVED_DIR, "coverage_summary.rds"))
+  val_df <- readRDS(file.path(DATA_DERIVED_DIR, "validation_summary.rds"))
   summary_df <- readRDS(file.path(DATA_DERIVED_DIR, "road_conditions_summary.rds"))
   wayne_df <- readRDS(file.path(DATA_DERIVED_DIR, "wayne_income_summary.rds"))
   muse_q_df <- readRDS(file.path(DATA_DERIVED_DIR, "muse_questionnaire_summary.rds"))
   muse_f_df <- readRDS(file.path(DATA_DERIVED_DIR, "muse_focused_summary.rds"))
 
   cov_table <- paste(readLines(file.path(TABS_DIR, "coverage.tex"), warn = FALSE), collapse = "\n")
+  val_table <- paste(readLines(file.path(TABS_DIR, "validation.tex"), warn = FALSE), collapse = "\n")
   ms_table <- paste(readLines(file.path(TABS_DIR, "road_conditions.tex"), warn = FALSE), collapse = "\n")
   wayne_table <- paste(readLines(file.path(TABS_DIR, "wayne_income.tex"), warn = FALSE), collapse = "\n")
   muse_q_table <- paste(readLines(file.path(TABS_DIR, "muse_questionnaire.tex"), warn = FALSE), collapse = "\n")
@@ -121,6 +139,7 @@ testthat::test_that("generated tables are included without hand-rolled tabulars"
   )
 
   testthat::expect_equal(cov_table, tab_coverage(cov_df))
+  testthat::expect_equal(val_table, tab_validation(val_df))
   testthat::expect_equal(ms_table, tab_road_conditions(summary_df))
   testthat::expect_equal(wayne_table, tab_wayne_income(wayne_df))
   testthat::expect_equal(muse_q_table, tab_muse_questionnaire(muse_q_df))
@@ -131,6 +150,7 @@ testthat::test_that("generated tables are included without hand-rolled tabulars"
   present_src <- paste(readLines(file.path(PRESENT_DIR, "streetsense.tex"), warn = FALSE), collapse = "\n")
 
   testthat::expect_true(grepl("\\\\input\\{\\.\\./tabs/coverage\\.tex\\}", ms_src))
+  testthat::expect_true(grepl("\\\\input\\{\\.\\./tabs/validation\\.tex\\}", ms_src))
   testthat::expect_true(grepl("\\\\input\\{\\.\\./tabs/road_conditions\\.tex\\}", ms_src))
   testthat::expect_true(grepl("\\\\input\\{\\.\\./tabs/wayne_income\\.tex\\}", ms_src))
   testthat::expect_true(grepl("\\\\input\\{\\.\\./tabs/muse_questionnaire\\.tex\\}", ms_src))
