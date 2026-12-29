@@ -3,14 +3,21 @@
 # road-condition indicators, and write analysis-ready derived RDS panels.
 #
 # Outputs:
+#   data/derived/coverage_summary.rds
 #   data/derived/road_conditions_panel.rds
 #   data/derived/wayne_income_panel.rds
 
 source(file.path("R", "config.R"))
 source(file.path("R", "io.R"))
 
-# 1. Load and recode four-city panel ---
+# 1. Summarize Street View coverage across all five study areas ---
 dir.create(DATA_DERIVED_DIR, recursive = TRUE, showWarnings = FALSE)
+coverage <- load_coverage_summary()
+message("Street View coverage by study area:")
+print(as.data.frame(dplyr::mutate(coverage, coverage_pct = round(.data$coverage_pct, 1))))
+saveRDS(coverage, file.path(DATA_DERIVED_DIR, "coverage_summary.rds"))
+
+# 2. Load and recode four-city panel ---
 panel <- load_all_cities()
 counts <- table(panel$city)
 message(
@@ -22,7 +29,7 @@ message(
 )
 saveRDS(panel, file.path(DATA_DERIVED_DIR, "road_conditions_panel.rds"))
 
-# 2. Load and recode Wayne County income panel ---
+# 3. Load and recode Wayne County income panel ---
 wayne_panel <- load_wayne_income()
 non_missing_income <- sum(!is.na(wayne_panel$UsTract2010_AcsIncomePerCapita))
 message(

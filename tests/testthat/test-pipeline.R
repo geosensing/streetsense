@@ -7,7 +7,20 @@ source(file.path("R", "io.R"))
 source(file.path("R", "analysis.R"))
 source(file.path("R", "tables.R"))
 
-testthat::test_that("road-condition summary reproduces Table 1", {
+testthat::test_that("coverage counts match raw OSM and GSV metadata CSVs", {
+  cov <- readRDS(file.path(DATA_DERIVED_DIR, "coverage_summary.rds"))
+  expected_matches <- c(
+    bangkok = 999L,
+    dhaka = 246L,
+    jakarta = 978L,
+    lagos = 872L,
+    wayne = 4828L
+  )
+  actual <- stats::setNames(cov$gsv_matches, cov$city)
+  testthat::expect_equal(actual[names(expected_matches)], expected_matches)
+})
+
+testthat::test_that("road-condition summary matches raw MTurk exports", {
   panel <- readRDS(file.path(DATA_DERIVED_DIR, "road_conditions_panel.rds"))
   summary_df <- summarize_road_conditions(panel)
 
@@ -25,40 +38,56 @@ testthat::test_that("road-condition summary reproduces Table 1", {
   }
 })
 
-testthat::test_that("OLS models return expected term counts", {
+testthat::test_that("road-type pothole OLS contrasts are negative vs tertiary", {
   panel <- readRDS(file.path(DATA_DERIVED_DIR, "road_conditions_panel.rds"))
-  wayne <- readRDS(file.path(DATA_DERIVED_DIR, "wayne_income_panel.rds"))
-
   road_models <- estimate_road_type_models(panel)
-  wayne_models <- estimate_wayne_income_models(wayne)
+  potholes <- road_models[road_models$outcome == "potholes", ]
+  coefs <- stats::setNames(round(potholes$coef, 2), potholes$term)
 
-  testthat::expect_equal(nrow(road_models), 12L)
-  testthat::expect_equal(nrow(wayne_models), 8L)
+  testthat::expect_equal(unname(coefs["osm_typeprimary"]), -0.03)
+  testthat::expect_equal(unname(coefs["osm_typesecondary"]), -0.01)
+  testthat::expect_equal(unname(coefs["osm_typetrunk"]), -0.05)
+  testthat::expect_equal(unname(coefs["cityjakarta"]), 0.16)
+})
+
+testthat::test_that("first Jakarta survey shows clarity response rate is not markings share", {
+  j1 <- readr::read_csv(JAKARTA_FIRST_SURVEY_PATH, show_col_types = FALSE) |>
+    dplyr::filter(.data$AssignmentStatus != "Rejected")
+  j2 <- readr::read_csv(CITY_SOURCES$jakarta$mturk, show_col_types = FALSE) |>
+    dplyr::filter(.data$AssignmentStatus != "Rejected")
+
+  joined <- dplyr::inner_join(
+    dplyr::select(j1, url = "Input.url_img0", q1 = "Answer.Are the lane markings clear?"),
+    dplyr::select(j2, url = "Input.url_img0", q2 = "Answer.If there are any road markings are they clear?"),
+    by = "url",
+    relationship = "many-to-many"
+  )
+  no_markings <- joined[!is.na(joined$q1) & joined$q1 == "There are no lane markings", ]
+  testthat::expect_equal(nrow(no_markings), 451L)
+  testthat::expect_equal(sum(is.na(no_markings$q2)), 24L)
+  testthat::expect_equal(sum(!is.na(no_markings$q2) & no_markings$q2 == "No"), 382L)
+  testthat::expect_equal(sum(!is.na(no_markings$q2) & no_markings$q2 == "Yes"), 45L)
 })
 
 testthat::test_that("generated tables are included without hand-rolled tabulars", {
+  cov_df <- readRDS(file.path(DATA_DERIVED_DIR, "coverage_summary.rds"))
   summary_df <- readRDS(file.path(DATA_DERIVED_DIR, "road_conditions_summary.rds"))
-  ms_table <- paste(
-    readLines(file.path(TABS_DIR, "road_conditions.tex"), warn = FALSE),
-    collapse = "\n"
-  )
+
+  cov_table <- paste(readLines(file.path(TABS_DIR, "coverage.tex"), warn = FALSE), collapse = "\n")
+  ms_table <- paste(readLines(file.path(TABS_DIR, "road_conditions.tex"), warn = FALSE), collapse = "\n")
   slides_table <- paste(
     readLines(file.path(TABS_DIR, "road_conditions_slides.tex"), warn = FALSE),
     collapse = "\n"
   )
 
+  testthat::expect_equal(cov_table, tab_coverage(cov_df))
   testthat::expect_equal(ms_table, tab_road_conditions(summary_df))
   testthat::expect_equal(slides_table, tab_road_conditions_slides(summary_df))
 
-  ms_src <- paste(
-    readLines(file.path(MS_DIR, "street_sense.tex"), warn = FALSE),
-    collapse = "\n"
-  )
-  present_src <- paste(
-    readLines(file.path(PRESENT_DIR, "streetsense.tex"), warn = FALSE),
-    collapse = "\n"
-  )
+  ms_src <- paste(readLines(file.path(MS_DIR, "street_sense.tex"), warn = FALSE), collapse = "\n")
+  present_src <- paste(readLines(file.path(PRESENT_DIR, "streetsense.tex"), warn = FALSE), collapse = "\n")
 
+  testthat::expect_true(grepl("\\\\input\\{\\.\\./tabs/coverage\\.tex\\}", ms_src))
   testthat::expect_true(grepl("\\\\input\\{\\.\\./tabs/road_conditions\\.tex\\}", ms_src))
   testthat::expect_false(grepl("\\\\begin\\{tabular\\}", ms_src))
   testthat::expect_true(grepl("\\\\input\\{\\.\\./tabs/road_conditions_slides\\.tex\\}", present_src))
