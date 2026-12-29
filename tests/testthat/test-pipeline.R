@@ -105,6 +105,7 @@ testthat::test_that("Wayne quintile counts and two-way clustered CI match raw da
 
 testthat::test_that("validation against 300-image audit matches raw data", {
   val <- readRDS(file.path(DATA_DERIVED_DIR, "validation_summary.rds"))
+  fu <- readRDS(file.path(DATA_DERIVED_DIR, "followup_2019_panel.rds"))
 
   testthat::expect_true(all(val$n_images == 300L))
   testthat::expect_equal(round(val$kappa_muse[val$feature == "Clear markings"], 2), 0.70)
@@ -112,6 +113,23 @@ testthat::test_that("validation against 300-image audit matches raw data", {
   testthat::expect_equal(round(val$kappa_muse[val$feature == "Litter"], 2), 0.55)
   testthat::expect_equal(round(val$kappa_muse[val$feature == "Cracks"], 2), 0.45)
   testthat::expect_equal(round(val$kappa_muse[val$feature == "Potholes"], 2), 0.00)
+
+  by_img <- dplyr::summarize(
+    fu,
+    mean_pot = mean(.data$potholes),
+    both_pot = sum(.data$potholes) == 2L,
+    .by = c("city", "url_img0")
+  )
+  city_fu <- dplyr::summarize(
+    by_img,
+    mean_pct = round(100 * mean(.data$mean_pot), 1),
+    both_pct = round(100 * mean(.data$both_pot), 1),
+    .by = "city"
+  )
+  mean_map <- stats::setNames(city_fu$mean_pct, city_fu$city)
+  both_map <- stats::setNames(city_fu$both_pct, city_fu$city)
+  testthat::expect_equal(unname(mean_map[c("bangkok", "jakarta", "lagos")]), c(4.3, 7.3, 9.7))
+  testthat::expect_equal(unname(both_map[c("bangkok", "jakarta", "lagos")]), c(0.5, 0.6, 3.2))
 })
 
 testthat::test_that("generated tables are included without hand-rolled tabulars", {
