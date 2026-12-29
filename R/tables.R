@@ -188,8 +188,7 @@ tab_validation <- function(val_summary) {
     `Audit (\\%)` = sprintf("%.1f", val_summary$hand_pct),
     `2018 MTurk` = fmt_agree_kappa(val_summary$agree_2018, val_summary$kappa_2018),
     `2019 MTurk` = fmt_agree_kappa(val_summary$agree_2019, val_summary$kappa_2019),
-    Muse = fmt_agree_kappa(val_summary$agree_muse, val_summary$kappa_muse),
-    `Majority ($\\ge 2$/3)` = fmt_agree_kappa(val_summary$agree_maj, val_summary$kappa_maj)
+    Muse = fmt_agree_kappa(val_summary$agree_muse, val_summary$kappa_muse)
   )
 
   knitr::kable(
@@ -198,7 +197,7 @@ tab_validation <- function(val_summary) {
     booktabs = TRUE,
     escape = FALSE,
     linesep = "",
-    align = "lrrrrr"
+    align = "lrrrr"
   ) |>
     as.character()
 }

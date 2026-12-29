@@ -243,37 +243,28 @@ build_consensus_panel <- function(panel_2018, followup_2019, muse_q) {
 
   p18 |>
     dplyr::inner_join(p19, by = c("city", "url_img0")) |>
-    dplyr::inner_join(mq, by = c("city", "url_img0")) |>
-    dplyr::mutate(
-      p_maj = (.data$p18 + .data$p19 + .data$pm) >= 2,
-      c_maj = (.data$c18 + .data$c19 + .data$cm) >= 2,
-      m_maj = (.data$m18 + .data$m19 + .data$mm) >= 2,
-      l_maj = (.data$l18 + .data$l19 + .data$lm) >= 2,
-      s_maj = (.data$s18 + .data$s19 + .data$sm) >= 2
-    )
+    dplyr::inner_join(mq, by = c("city", "url_img0"))
 }
 
 summarize_validation <- function(hand_df, consensus_df) {
   joined <- dplyr::inner_join(hand_df, consensus_df, by = c("city", "idx"))
   specs <- list(
-    list(label = "Clear markings", k = "clear_road_markings", a18 = "m18", a19 = "m19", am = "mm", maj = "m_maj"),
-    list(label = "Paved sidewalk", k = "paved_sidewalk", a18 = "s18", a19 = "s19", am = "sm", maj = "s_maj"),
-    list(label = "Litter", k = "litter", a18 = "l18", a19 = "l19", am = "lm", maj = "l_maj"),
-    list(label = "Cracks", k = "cracks", a18 = "c18", a19 = "c19", am = "cm", maj = "c_maj"),
-    list(label = "Potholes", k = "potholes", a18 = "p18", a19 = "p19", am = "pm", maj = "p_maj")
+    list(label = "Clear markings", k = "clear_road_markings", a18 = "m18", a19 = "m19", am = "mm"),
+    list(label = "Paved sidewalk", k = "paved_sidewalk", a18 = "s18", a19 = "s19", am = "sm"),
+    list(label = "Litter", k = "litter", a18 = "l18", a19 = "l19", am = "lm"),
+    list(label = "Cracks", k = "cracks", a18 = "c18", a19 = "c19", am = "cm"),
+    list(label = "Potholes", k = "potholes", a18 = "p18", a19 = "p19", am = "pm")
   )
   rows <- lapply(specs, function(sp) {
     k <- joined[[sp$k]]
     a18 <- joined[[sp$a18]]
     a19 <- joined[[sp$a19]]
     am <- joined[[sp$am]]
-    maj <- joined[[sp$maj]]
-    ok <- !is.na(k) & !is.na(a18) & !is.na(a19) & !is.na(am) & !is.na(maj)
+    ok <- !is.na(k) & !is.na(a18) & !is.na(a19) & !is.na(am)
     k <- k[ok]
     a18 <- a18[ok]
     a19 <- a19[ok]
     am <- am[ok]
-    maj <- maj[ok]
     dplyr::tibble(
       feature = sp$label,
       n_images = length(k),
@@ -283,26 +274,8 @@ summarize_validation <- function(hand_df, consensus_df) {
       agree_2019 = 100 * mean(k == a19),
       kappa_2019 = cohen_kappa(k, a19),
       agree_muse = 100 * mean(k == am),
-      kappa_muse = cohen_kappa(k, am),
-      agree_maj = 100 * mean(k == maj),
-      kappa_maj = cohen_kappa(k, maj)
+      kappa_muse = cohen_kappa(k, am)
     )
   })
   dplyr::bind_rows(rows)
-}
-
-summarize_consensus_cities <- function(consensus_df) {
-  consensus_df |>
-    dplyr::mutate(city = factor(.data$city, levels = FOLLOWUP_ORDER)) |>
-    dplyr::summarize(
-      n_views = dplyr::n(),
-      potholes = 100 * mean(.data$p_maj),
-      cracks = 100 * mean(.data$c_maj),
-      clear_markings = 100 * mean(.data$m_maj),
-      litter = 100 * mean(.data$l_maj),
-      paved_sidewalk = 100 * mean(.data$s_maj),
-      .by = "city"
-    ) |>
-    dplyr::arrange(.data$city) |>
-    dplyr::mutate(city = as.character(.data$city))
 }

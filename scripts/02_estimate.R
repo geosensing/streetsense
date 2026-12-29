@@ -13,7 +13,6 @@
 #   data/derived/muse_focused_summary.rds
 #   data/derived/muse_hand_coding_summary.rds
 #   data/derived/validation_summary.rds
-#   data/derived/consensus_summary.rds
 
 source(file.path("R", "config.R"))
 source(file.path("R", "analysis.R"))
@@ -62,8 +61,3 @@ val_summary <- summarize_validation(hand_df, consensus_df)
 saveRDS(val_summary, file.path(DATA_DERIVED_DIR, "validation_summary.rds"))
 message("Validation against 300-image hand-coding audit:")
 print(as.data.frame(dplyr::mutate(val_summary, dplyr::across(where(is.double), \(x) round(x, 2)))))
-
-consensus_summary <- summarize_consensus_cities(consensus_df)
-saveRDS(consensus_summary, file.path(DATA_DERIVED_DIR, "consensus_summary.rds"))
-message("Three-city majority-vote consensus (>=2 of 3):")
-print(as.data.frame(dplyr::mutate(consensus_summary, dplyr::across(where(is.double), \(x) round(x, 1)))))

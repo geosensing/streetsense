@@ -103,20 +103,15 @@ testthat::test_that("Wayne quintile counts and two-way clustered CI match raw da
   testthat::expect_equal(w_ci$n_workers, 67L)
 })
 
-testthat::test_that("validation against 300-image audit and 3-city consensus match raw data", {
+testthat::test_that("validation against 300-image audit matches raw data", {
   val <- readRDS(file.path(DATA_DERIVED_DIR, "validation_summary.rds"))
-  cons <- readRDS(file.path(DATA_DERIVED_DIR, "consensus_summary.rds"))
 
   testthat::expect_true(all(val$n_images == 300L))
   testthat::expect_equal(round(val$kappa_muse[val$feature == "Clear markings"], 2), 0.70)
   testthat::expect_equal(round(val$kappa_muse[val$feature == "Paved sidewalk"], 2), 0.66)
   testthat::expect_equal(round(val$kappa_muse[val$feature == "Litter"], 2), 0.55)
-  testthat::expect_equal(round(val$kappa_maj[val$feature == "Potholes"], 2), 0.26)
-
-  pot <- stats::setNames(round(cons$potholes, 1), cons$city)
-  lit <- stats::setNames(round(cons$litter, 1), cons$city)
-  testthat::expect_equal(unname(pot["jakarta"]), 6.9)
-  testthat::expect_equal(unname(lit["lagos"]), 21.5)
+  testthat::expect_equal(round(val$kappa_muse[val$feature == "Cracks"], 2), 0.45)
+  testthat::expect_equal(round(val$kappa_muse[val$feature == "Potholes"], 2), 0.00)
 })
 
 testthat::test_that("generated tables are included without hand-rolled tabulars", {
