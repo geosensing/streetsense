@@ -4,6 +4,22 @@ COL_ROAD_FEATURES <- "Answer.Does the road have any...?"
 COL_MARKINGS <- "Answer.If there are any road markings are they clear?"
 COL_SURROUNDINGS <- "Answer.Do you see any of the following?"
 
+load_coverage_summary <- function() {
+  rows <- lapply(COVERAGE_ORDER, function(site) {
+    src <- COVERAGE_SOURCES[[site]]
+    sampled <- readr::read_csv(src$sample, show_col_types = FALSE)
+    meta <- readr::read_csv(src$metadata, show_col_types = FALSE)
+    dplyr::tibble(
+      city = site,
+      sampled_starts = nrow(sampled),
+      gsv_matches = nrow(meta),
+      unique_panoramas = dplyr::n_distinct(meta$pano_id),
+      coverage_pct = 100 * nrow(meta) / nrow(sampled)
+    )
+  })
+  dplyr::bind_rows(rows)
+}
+
 recode_mturk_answers <- function(df) {
   road_features <- df[[COL_ROAD_FEATURES]]
   markings <- df[[COL_MARKINGS]]

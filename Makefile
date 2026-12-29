@@ -4,7 +4,7 @@ analysis:
 	Rscript scripts/99_run_all.R
 
 manuscript:
-	cd ms && latexmk -pdf -interaction=nonstopmode -halt-on-error street_sense.tex
+	cd ms && latexmk -xelatex -interaction=nonstopmode -halt-on-error street_sense.tex
 
 paper: analysis
 	$(MAKE) manuscript

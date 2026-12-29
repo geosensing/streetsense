@@ -1,19 +1,21 @@
-# Generate booktabs LaTeX table fragments via kableExtra::kbl().
+# Generate booktabs LaTeX table fragments via knitr::kable().
 
 fmt_prop <- function(x) {
   formatted <- sprintf("%.2f", x)
   sub("^0\\.", ".", formatted)
 }
 
-tab_road_conditions <- function(summary_df) {
+fmt_int <- function(x) {
+  formatC(as.integer(x), format = "d", big.mark = ",")
+}
+
+tab_coverage <- function(coverage_df) {
   display <- dplyr::tibble(
-    city = summary_df$city,
-    potholes = fmt_prop(summary_df$potholes),
-    cracks = fmt_prop(summary_df$cracks),
-    `clear road markings` = fmt_prop(summary_df$clear_road_markings),
-    `roads w/ markings` = fmt_prop(summary_df$roads_w_markings),
-    litter = fmt_prop(summary_df$litter),
-    `paved sidewalk` = fmt_prop(summary_df$paved_sidewalk)
+    Place = unname(CITY_LABELS[coverage_df$city]),
+    Sampled = fmt_int(coverage_df$sampled_starts),
+    `With imagery` = fmt_int(coverage_df$gsv_matches),
+    `Unique panos` = fmt_int(coverage_df$unique_panoramas),
+    `Coverage (\\%)` = sprintf("%.1f", coverage_df$coverage_pct)
   )
 
   knitr::kable(
@@ -22,7 +24,30 @@ tab_road_conditions <- function(summary_df) {
     booktabs = TRUE,
     escape = FALSE,
     linesep = "",
-    align = "lllllll"
+    align = "lrrrr"
+  ) |>
+    as.character()
+}
+
+tab_road_conditions <- function(summary_df) {
+  display <- dplyr::tibble(
+    Place = unname(CITY_LABELS[summary_df$city]),
+    N = fmt_int(summary_df$n_obs),
+    Potholes = fmt_prop(summary_df$potholes),
+    Cracks = fmt_prop(summary_df$cracks),
+    `Clear markings` = fmt_prop(summary_df$clear_road_markings),
+    Answered = fmt_prop(summary_df$roads_w_markings),
+    Litter = fmt_prop(summary_df$litter),
+    Sidewalk = fmt_prop(summary_df$paved_sidewalk)
+  )
+
+  knitr::kable(
+    display,
+    format = "latex",
+    booktabs = TRUE,
+    escape = FALSE,
+    linesep = "",
+    align = "lrrrrrrr"
   ) |>
     as.character()
 }
